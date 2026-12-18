@@ -1,0 +1,165 @@
+import {createServer} from 'node:http'
+import {readFileSync} from 'node:fs'
+import {randomBytes,randomInt} from 'node:crypto'
+import {WebSocketServer} from 'ws'
+import {createBattle} from './engine.generated.mjs'
+
+const html=readFileSync(new URL('./public/index.html',import.meta.url))
+const rooms=new Map(),wss=new WebSocketServer({noServer:true,maxPayload:16384,perMessageDeflate:false})
+const app=createServer((req,res)=>{
+ const path=req.url.split('?')[0]
+ if(path==='/health')return res.end('OK')
+ if(!['/','/index.html'].includes(path)){res.writeHead(404);return res.end()}
+ res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'})
+ res.end(html)
+})
+app.on('upgrade',(req,socket,head)=>{
+ const allowed=process.env.CLIENT_ORIGIN&&process.env.CLIENT_ORIGIN.split(',').map(it=>it.trim())
+ if(req.url!=='/ws'||wss.clients.size>=160||allowed&&!allowed.includes(req.headers.origin)){
+  socket.destroy();return
+ }
+ wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws))
+})
+const send=(ws,msg)=>{if(ws?.readyState===1&&ws.bufferedAmount<1000000)ws.send(JSON.stringify(msg))}
+const error=(ws,text)=>send(ws,{type:'error',text})
+const broadcast=(r,m)=>r.people.forEach(p=>send(p.ws,m))
+const valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<max
+const clean=(s,n)=>typeof s==='string'?s.replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,n):''
+function code(){
+ let c
+ do{c=Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[randomInt(32)]).join('')}while(rooms.has(c))
+ return c
+}
+function roster(r){
+ return r.people.map(({name,color,side,slot,ready,ws})=>({name,color,side,slot,ready,online:!!ws}))
+}
+function lobby(r){
+ broadcast(r,{type:'lobby',people:roster(r),options:r.options})
+}
+function identify(ws){
+ const {room:r,person:p}=ws
+ send(ws,{type:'seat',code:r.code,index:r.people.indexOf(p),token:p.token})
+}
+function begin(r,ws){
+ if(r.people.length<2)return error(ws,'Kamida ikki o‘yinchi kerak')
+ if(r.people.some(p=>!p.ready||!p.ws))return error(ws,'Barcha o‘yinchilar tayyor bo‘lishi kerak')
+ let list=roster(r)
+ for(let i=0;i<r.options.bots;i++){
+  let next=k=>[3,7,1,5,0,4,2,6].find(v=>!list.some(p=>p[k]===v))
+  list.push({name:'AI '+(i+1),slot:next('slot'),color:next('color'),side:10+i,bot:true})
+ }
+ if(new Set(list.map(p=>p.side)).size<2)return error(ws,'Raqib jamoani tanlang yoki AI qo‘shing')
+ r.battle=createBattle(list,r.options)
+ r.list=list
+ broadcast(r,{type:'start',list,level:r.options.level})
+}
+function receive(ws,m){
+ if(!m||typeof m.type!=='string')return
+ if(!ws.room){
+  if(!['join','create','resume'].includes(m.type))return
+  let r=rooms.get(clean(m.code,6).toUpperCase()),p
+  if(m.type==='create'){
+   if(rooms.size>=24)return error(ws,'Server band')
+   r={code:code(),people:[],options:{level:valid(m.level,4)?m.level:1,bots:0}}
+   rooms.set(r.code,r)
+  }
+  if(!r)return error(ws,'Xona topilmadi')
+  if(m.type==='resume'){
+   p=r.people.find(u=>u.token===m.token)
+   if(!p||p.out||p.ws)return error(ws,'Sessiya tugagan yoki boshqa oynada ochiq')
+  }else{
+   if(r.battle||r.people.length+r.options.bots>=8)return error(ws,'Xona to‘la yoki jang boshlangan')
+   let slot=[7,3,1,5,0,4,2,6].find(s=>!r.people.some(p=>p.slot===s))
+   let color=Array.from({length:8},(_,i)=>i).find(s=>!r.people.some(p=>p.color===s))
+   p={name:clean(m.name,16)||'Player '+(color+1),slot,color,side:color,ready:false,token:randomBytes(24).toString('hex')}
+   r.people.push(p)
+  }
+  ws.room=r;ws.person=p;p.ws=ws;r.empty=null;identify(ws)
+  if(r.battle){
+   send(ws,{type:'start',list:r.list,level:r.options.level})
+   send(ws,r.battle.snapshot(r.people.indexOf(p)))
+  }else lobby(r)
+  return
+ }
+ const r=ws.room,p=ws.person,f=r.people.indexOf(p)
+ if(p.ws!==ws||f<0)return
+ if(m.type==='leave'){p.out=true;ws.close();return}
+ if(m.type==='chat'){
+  let text=clean(m.text,150)
+  if(text&&Date.now()-(p.chat||0)>550){p.chat=Date.now();broadcast(r,{type:'chat',name:p.name,text})}
+  return
+ }
+ if(r.battle){
+  if(m.type==='command'){
+   let why=r.battle.action(f,m)
+   if(why)error(ws,why)
+  }
+  return
+ }
+ if(m.type==='start'&&f===0)return begin(r,ws)
+ if(m.type==='ready')p.ready=!!m.ready
+ else if(m.type==='options'&&f===0&&valid(m.bots,9-r.people.length)&&valid(m.level,4)){
+  r.options={bots:m.bots,level:m.level};r.people.forEach(v=>v.ready=false)
+ }else if(m.type==='choose'&&['side','color','slot'].includes(m.key)&&valid(m.value,8)){
+  if(m.key!=='side'&&r.people.some(v=>v!==p&&v[m.key]===m.value))return error(ws,'Bu joy yoki rang band')
+  p[m.key]=m.value;p.ready=false
+ }else return
+ lobby(r)
+}
+wss.on('connection',ws=>{
+ let budget=60,stamp=Date.now()
+ ws.alive=true
+ ws.on('pong',()=>ws.alive=true)
+ ws.on('error',()=>ws.terminate())
+ ws.on('message',(buf,binary)=>{
+  let now=Date.now();budget=Math.min(60,budget+(now-stamp)*.025);stamp=now
+  if(binary||--budget<0)return ws.close(1008)
+  let m
+  try{m=JSON.parse(buf.toString())}catch{return ws.close(1007)}
+  try{receive(ws,m)}catch(e){console.error(e);error(ws,'Buyruq rad etildi')}
+ })
+ ws.on('close',()=>{
+  let r=ws.room,p=ws.person
+  if(!r||p.ws!==ws)return
+  p.ws=null;p.offline=Date.now()
+  if(!r.battle){
+   r.people.splice(r.people.indexOf(p),1)
+   if(!r.people.length)rooms.delete(r.code)
+   else {r.people.forEach(v=>identify(v.ws));lobby(r)}
+  }else{
+   broadcast(r,{type:'chat',name:'Server',text:p.name+' uzildi'})
+   if(!r.people.some(v=>v.ws))r.empty=Date.now()
+  }
+ })
+})
+setInterval(()=>{
+ for(const ws of wss.clients){
+  if(!ws.alive){ws.terminate();continue}
+  ws.alive=false;ws.ping()
+ }
+},20000).unref()
+let frame=0
+setInterval(()=>{
+ frame++
+ for(let r of rooms.values()){
+  if(!r.battle)continue
+  if(r.empty&&Date.now()-r.empty>90000||r.done&&Date.now()-r.done>60000){rooms.delete(r.code);continue}
+  if(r.done)continue
+  try{
+   r.people.forEach((p,f)=>{
+    if(!p.ws&&!p.gone&&(p.out||Date.now()-p.offline>60000)){
+     p.gone=p.out=true;r.battle.forfeit(f)
+    }
+   })
+   r.battle.step()
+   if(frame%2===0||r.battle.ended)r.people.forEach((p,f)=>{
+    if(p.ws&&p.ws.bufferedAmount<250000)send(p.ws,r.battle.snapshot(f))
+   })
+   if(r.battle.ended)r.done=Date.now()
+  }catch(e){
+   console.error(e);rooms.delete(r.code)
+   for(let p of r.people)p.ws?.close(1011,'Match error')
+  }
+ }
+},50).unref()
+app.listen(Number(process.env.PORT||3000),process.env.HOST||'0.0.0.0',()=>console.log('Desert Command 3D • port '+app.address().port))

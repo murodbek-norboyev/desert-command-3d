@@ -1,0 +1,18 @@
+{
+  "name": "desert-command-3d",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test.mjs",
+    "prestart": "node assemble.mjs",
+    "pretest": "node assemble.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.3"
+  }
+}
