@@ -93,3 +93,95 @@ test('Eight seats start together, share chat, reconnect and reject a ninth playe
  back.sendPacket({type:'resume',code,token})
  assert.equal((await state).units[0].id,all[7].units[0].id)
 })
+
+test('Allied tank and base are visible but control, wallet and production stay private',()=>{
+ const m=start([...pair,{slot:4,side:0,color:5,army:3}])
+ let a=m.snapshot(0),ally=m.snapshot(2)
+ assert.equal(a.teams[2].army,3)
+ assert.equal(a.teams[2].color,5)
+ assert(a.units.some(v=>v.t===0&&v.f===2))
+ const worker=ally.units.find(v=>v.f===2&&v.t===1)
+ m.action(0,{kind:'move',ids:[worker.id],p:{x:200,y:200}})
+ m.step()
+ assert.equal(m.snapshot(2).units.find(v=>v.id===worker.id).x,worker.x)
+ assert.equal(m.action(0,{kind:'transfer',t:2}),undefined)
+ assert.equal(m.snapshot(0).money,4500)
+ assert.equal(m.snapshot(2).money,5500)
+ assert(m.action(0,{kind:'transfer',t:1}))
+ let ok=false
+ for(let dx of [-190,190,240,-240]){
+  let p={x:worker.x+dx,y:worker.y-100}
+  if(!m.action(2,{kind:'build',ids:[worker.id],t:3,p})){ok=true;break}
+ }
+ assert(ok);step(m,420)
+ let factory=m.snapshot(2).units.find(v=>v.t===3)
+ assert.equal(factory.construction,0)
+ m.action(2,{kind:'train',ids:[factory.id],t:5})
+ assert.equal(m.snapshot(0).units.find(v=>v.id===factory.id).queue,undefined)
+ step(m,150)
+ assert(m.snapshot(0).units.some(v=>v.f===2&&v.t===5))
+ assert(!m.snapshot(1).units.some(v=>v.f===2))
+ assert(m.snapshot(-1).units.some(v=>v.f===2&&v.t===5))
+})
+test('Server validates rank, drone sight and cooldown independently of clients',()=>{
+ let m=start()
+ const p={x:1600,y:1600}
+ assert(m.action(0,{kind:'power',t:7,p}))
+ assert.equal(m.action(0,{kind:'power',t:0,p}),undefined)
+ assert(m.action(0,{kind:'power',t:0,p}))
+ step(m,2)
+ assert(m.snapshot(0).units.some(v=>v.t===29))
+ assert(!m.snapshot(1).units.some(v=>v.t===29))
+ step(m,290)
+ assert(!m.snapshot(0).units.some(v=>v.t===29))
+ assert(!m.snapshot(0).teams[0].lost)
+})
+
+test('Private rooms, color reservation, teams, spectator and signals', {timeout:12000},async t=>{
+ const child=spawn(process.execPath,['server.mjs'],{env:{...process.env,PORT:'0',HOST:'127.0.0.1',CLIENT_ORIGIN:''},stdio:['ignore','pipe','inherit']})
+ const peers=[]
+ t.after(()=>{for(const ws of peers)ws.terminate();child.kill()})
+ const [line]=await once(child.stdout,'data')
+ const port=line.toString().match(/port (\d+)/)[1]
+ async function connect(){
+  let ws=new WebSocket('ws://127.0.0.1:'+port+'/ws')
+  peers.push(ws);await once(ws,'open')
+  ws.post=data=>ws.send(JSON.stringify(data))
+  ws.wait=kind=>new Promise(resolve=>{
+   function read(data){let m=JSON.parse(data);if(m.type===kind){ws.off('message',read);resolve(m)}}
+   ws.on('message',read)
+  })
+  ws.ask=(data,kind)=>{let result=ws.wait(kind);ws.post(data);return result}
+  return ws
+ }
+ const a=await connect(),b=await connect(),c=await connect(),viewer=await connect()
+ let pass='test-room',team=await a.ask({type:'create',pass,name:'A',color:4},'seat'),code=team.code
+ assert.equal((await b.ask({type:'list'},'rooms')).rooms.length,0)
+ await b.ask({type:'join',pass,name:'B',code},'seat')
+ await c.ask({type:'join',pass,name:'C',code},'seat')
+ await b.ask({type:'choose',key:'color',value:4},'error')
+ let lobby
+ await b.ask({type:'choose',key:'side',value:0},'lobby')
+ let allReady=new Promise(resolve=>a.on('message',data=>{
+  let m=JSON.parse(data);if(m.type==='lobby'&&m.people.every(p=>p.ready))resolve(m)
+ }))
+ for(let ws of [a,b,c])ws.post({type:'ready',ready:true})
+ lobby=await allReady
+ assert.equal(lobby.people[1].side,lobby.people[0].side)
+ assert.notEqual(lobby.people[0].color,lobby.people[1].color)
+ await a.ask({type:'start'},'start')
+ const denied=await connect()
+ await denied.ask({type:'watch',code,pass:'wrong'},'error')
+ const full=await viewer.ask({type:'watch',code,pass},'state')
+ assert.equal(full.units.length,6)
+ let leak=false
+ c.on('message',data=>{if(['chat','signal'].includes(JSON.parse(data).type))leak=true})
+ let chat=b.wait('chat'),ping=b.wait('signal')
+ a.post({type:'chat',team:true,text:'hi'});a.post({type:'signal',x:200,y:300})
+ assert.equal((await chat).text,'hi')
+ assert.equal((await ping).x,200)
+ viewer.post({type:'command',kind:'destroy',ids:[1]})
+ assert.equal((await c.wait('state')).units.length,2)
+ assert.equal((await a.wait('state')).units.length,4)
+ assert.equal(leak,false)
+})

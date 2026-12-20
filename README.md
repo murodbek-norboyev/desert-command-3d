@@ -44,3 +44,34 @@ Multiplayer xaritasi **Sakkiz qal’a**. Chatni Enter bilan oching. Esc tugmasi 
 `npm test` jang qoidalari, resurslar, buyruq egasi, tuman, jamoalar, 8 ta WebSocket ulanishi, chat va qayta ulanishni tekshiradi.
 
 `assemble.mjs` har safar `npm start` yoki `npm test` oldidan lokal HTML ichidagi umumiy o‘yin qoidalarini `match.js` bilan birlashtiradi. Hosil bo‘ladigan `engine.generated.mjs` faylini qo‘lda o‘zgartirmang. Server jangni soniyasiga 20 qadam hisoblaydi va har bir o‘yinchiga o‘ziga ko‘rinadigan holatni soniyasiga 10 marta yuboradi.
+
+## Jamoalar va ranglar
+
+Yakka jangda **Armiya, rang va jamoalar** panelini oching. Siz 1-jamoadasiz. AI yonidan **Siz bilan** yoki boshqa jamoa raqamini tanlang. Kamida bir raqib qoldiring.
+
+Multiplayer xonasida har bir ishtirokchi **Jamoa** maydonidan raqam tanlaydi. Bir xil raqamdagi o‘yinchilar ittifoqchi bo‘ladi. **Rang** va jamoa bir-biridan mustaqil. Band rang boshqa o‘yinchiga berilmaydi. Sherikning ko‘rish doirasi, bazalari va harakatdagi birliklari asosiy xarita va minimapda ko‘rinadi. Chap tomondagi ismni bosib, uning bazasiga o‘ting. Sherikning mablag‘i, ishlab chiqarish navbati va boshqaruvi o‘zida qoladi.
+
+- Xona paroli bo‘sh qolsa, xona ochiq ro‘yxatda chiqadi. Parol bilan yaratilgan xonaga kod va parol orqali kiriladi. Taklif havolasiga parol kiritilmaydi.
+- Faol jangni **Kuzatish** orqali barcha tomonlar nuqtayi nazaridan ko‘rish mumkin. Kuzatuvchi buyruq bera olmaydi. Yopiq jang uchun parol ishlating.
+- **Enter** orqali chatni oching. **Jamoa** kanalini tanlasangiz, xabar faqat sheriklarga boradi.
+- **Alt + minimap** yoki **G → Signal** yordamida joyni belgilang. Shtabdagi sherik tugmasi $500 yuboradi.
+- Reyting va natijalar shu brauzerda saqlanadi. Jang yakunidagi takror joriy sahifa xotirasida turadi. Bu vaqti-vaqti bilan olingan holatlardan tuzilgan tasvir. Uzoq janglarda xotirani tejash uchun kadrlar oralig‘i ortadi.
+
+## Shtab va jang
+
+**G** tugmasi orqali general buyruqlari, saflanish, minalar, savdo va grafikani boshqaring. Multiplayerda panel ochilganda ham jang davom etadi.
+
+| Armiya | Ustunlik |
+| --- | --- |
+| Falcon | Aviatsiya zarari |
+| Titan | Tank zirhi, tank va artilleriya zarari |
+| Viper | Tezlik va piyoda yashirinishi |
+| Sentinel | Bino chidamliligi va mudofaa zarari |
+
+Dushmanga zarar yetkazish va nuqtalarni egallash XP beradi. 0, 100, 260, 480 va 760 XP da razvedka, artilleriya, havo zarbasi, desant va superqurollar ochiladi. Dozerning uchinchi qurilish bo‘limida strategik markaz bor. Markaz qurilgach ballistik raketa, orbital lazer, EMP va bombardimonchi bitta 300 soniyali taymerni ishlatadi.
+
+- Tankning orqasidan urish ko‘proq zarar yetkazadi. Tepalik, pana va birlik tajribasi jangga ta’sir qiladi.
+- Mexanik avtomatik mina tozalaydi va o‘q-dori to‘ldiradi. Bosh bino, zavod, ta’minot va ta’mirlash markazlari ham o‘q-dori beradi.
+- **Uch ko‘prik** xaritasida Dozerni ko‘prik yoniga olib boring va shtabda **Ko‘prik** tugmasini bosing.
+- Supply Dock zaxirasi tugaydi. Neft nuqtalariga quruqlik qo‘shinini olib boring. Bank bilan $500 lik savdo bitimi bir daqiqada $700 qaytaradi. Laboratoriyada qurilish va ishlab chiqarish tezligi oshiriladi.
+- FPS va tarmoq kechikishi chap tomonda ko‘rsatiladi. Radio javobi mos mahalliy ovoz mavjud bo‘lsa ishlaydi. Aks holda signal eshitiladi.

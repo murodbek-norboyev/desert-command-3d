@@ -11,8 +11,8 @@ export function createBattle(players,options){
  const teams=players.map((p,i)=>({...p,energy:6,tech:[0,0,0],built:0,kills:0,lost:0,earned:0,next:9+i,raid:[150,112,87,63][config[0]]+i*4,cycle:0,dead:false,cool:[85,115]}))
  const money=teams.map(()=>5000),rocks=canyonObstacles(),docks=cashSites.map(p=>({...xy(p),r:58}))
  const posts=flags.map(p=>({...xy(p),owner:-1,capture:0,pay:0}))
- const allies=(f,b)=>f>=0&&b>=0&&teams[f].side===teams[b].side
- function canSee(f,p){return posts.some(b=>allies(b.owner,f)&&D(p,b)<240)||units.some(v=>allies(f,v.f)&&v.h>0&&D(v,p)<v.sight)}
+ const allies=(f,b)=>f>=0&&b>=0&&teams[f]?.side===teams[b]?.side
+ function canSee(f,p){return f<0||spotted(f,p)&&(posts.some(b=>allies(b.owner,f)&&D(p,b)<240)||units.some(v=>allies(f,v.f)&&v.h>0&&D(v,p)<v.sight))}
  const visible=o=>canSee(0,o)
  for(let f=0;f<teams.length;f++){
   let {x,y}=xy(positions[teams[f].slot])
@@ -25,7 +25,7 @@ export function createBattle(players,options){
    expand(base,3,true);produce(base,5)
   }
  }
- vision()
+ initField();vision()
  const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>0&&p.x<MW&&p.y>0&&p.y<MH?{x:p.x,y:p.y}:null
  function action(f,m){
   let team=teams[f]
@@ -34,13 +34,18 @@ export function createBattle(players,options){
   const ids=new Set(Array.isArray(m.ids)?m.ids:[])
   const own=units.filter(v=>v.h>0&&v.f===f&&ids.has(v.id)),u=own[0]
   const fail='Buyruqni bajarib bo‘lmaydi'
+  if(m.kind==='transfer'){
+   if(!Number.isInteger(t)||!teams[t]||!allies(f,t)||t===f||teams[t].dead||money[f]<500)return 'Sherikni va mablag‘ni tekshiring'
+   money[f]-=500;money[t]+=500;return
+  }
+  if(['power','trade','mine','bridge'].includes(m.kind))return tactics(f,m.kind,p,u,t)
   if(m.kind==='strike'){
    if(!p||![7,8].includes(t)||team.cool[t-7]>0||!canSee(f,p))return 'Nishon ko‘rinishi va zarba tayyor bo‘lishi kerak'
-   cd=team.cool;mode=t;strike(p,f);return
+   return useAbility(f,t===7?2:1,p)
   }
   if(!u)return
   if(m.kind==='build'){
-   if(!p||u.t!==1||![2,3,9,10,11,15,16,17,18,19,20,21,22].includes(t)||money[f]<cost[t]||!canSee(f,p)||!siteOK(p,t))return 'Joyni va mablag‘ni tekshiring'
+   if(!p||u.t!==1||![2,3,9,10,11,15,16,17,18,19,20,21,22,32].includes(t)||money[f]<cost[t]||!canSee(f,p)||!siteOK(p,t))return 'Joyni va mablag‘ni tekshiring'
    money[f]-=cost[t];let b=spawn(t,f,p.x,p.y,true);order(u,b);u.job=b
    for(let v of units)v.path=null
    return
@@ -58,7 +63,7 @@ export function createBattle(players,options){
     money[f]-=cost[t];u.queue.push(t)
    }
    if(m.kind==='cancel'&&u.queue.length){money[f]+=cost[u.queue.pop()];if(!u.queue.length)u.timer=null}
-   if(m.kind==='research'&&u.t===21&&[0,1,2].includes(t)&&team.energy>=0&&team.tech[t]<3&&money[f]>=800){team.tech[t]++;money[f]-=800}
+   if(m.kind==='research'&&u.t===21&&[0,1,2,3,4].includes(t)&&team.energy>=0&&team.tech[t]<3&&money[f]>=800){team.tech[t]++;money[f]-=800}
    if(m.kind==='unload'&&carrier(u))unload(u)
    return
   }
@@ -68,7 +73,7 @@ export function createBattle(players,options){
   own.filter(v=>!v.base).forEach((v,i)=>{
    if(m.kind==='stop'){order(v,null);return}
    if(!p)return
-   const q=offset(p,i)
+   const q=formationPoint(p,i,own.length,m.formation)
    if(m.kind==='guard'&&combat(v)){order(v,null);v.guard={center:p,post:offset(p,i,v.air?64:44)};return}
    if(m.kind==='patrol'&&o&&combat(v)){let a=offset(o,i);order(v,a);v.patrol=[a,q];v.sweep=true;return}
    if(!['move','sweep'].includes(m.kind))return
@@ -95,12 +100,12 @@ export function createBattle(players,options){
   let allowed=u=>allies(f,u.f)||canSee(f,u)
   const data=units.filter(allowed).map(u=>{
    let {id,t,f:owner,x,y,a,body,bank,alt,h,construction,flash,dust,open,loaded}=u
-   let v={id,t,f:owner,x,y,a,body,bank,alt,h,construction,flash,dust,open,loaded}
-   if(owner===f)Object.assign(v,{queue:u.queue,timer:u.timer,rally:u.rally,guard:u.guard,cash:u.cash,fuel:u.fuel,cargo:u.cargo?.length,home:u.home?.id})
+   let v={ammo:u.ammo,vet:u.vet,disabled:u.disabled,id,t,f:owner,x,y,a,body,bank,alt,h,construction,flash,dust,open,loaded}
+   if(owner===f)Object.assign(v,{goal:u.dest&&{x:u.dest.x,y:u.dest.y},queue:u.queue,timer:u.timer,rally:u.rally,guard:u.guard,cash:u.cash,fuel:u.fuel,cargo:u.cargo?.length,home:u.home?.id})
    return v
   })
-  let shots=events.filter(e=>canSee(f,e.p)||e.type==='shot'&&canSee(f,e)).map(({lock,...e})=>({...e,high:lock?altitude(lock):0}))
-  return {type:'state',time,units:data,teams:teams.map((t,i)=>i===f||end?t:{name:t.name,side:t.side,color:t.color,dead:t.dead,energy:0}),money:money[f],cd:teams[f].cool,posts,events:shots,marks:marks.slice(-45).filter(p=>canSee(f,p)),scars:scars.slice(-40).filter(p=>canSee(f,p)),end}
+  let shots=events.filter(e=>e.i>=4||canSee(f,e.p)||e.type==='shot'&&canSee(f,e)).map(({lock,source,...e})=>({...e,high:lock?altitude(lock):0}))
+  return {type:'state',oil,bulletin,stock:docks.map(p=>p.stock),mines:mines.filter(m=>f<0||allies(m.f,f)),time,units:data,teams:teams.map((t,i)=>i===f||end||f<0?t:{name:t.name,side:t.side,army:t.army,color:t.color,dead:t.dead,energy:allies(i,f)?t.energy:0}),money:money[f]??0,cd:teams[f]?.cool||[0,0],posts,events:shots,marks:marks.slice(-45).filter(p=>canSee(f,p)),scars:scars.slice(-40).filter(p=>canSee(f,p)),end}
  }
  return {action,step,snapshot,forfeit(f){let hq=units.find(v=>!v.t&&v.f===f);if(hq)hq.h=0},get ended(){return !!end}}
 }
