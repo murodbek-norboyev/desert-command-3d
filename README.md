@@ -57,6 +57,10 @@ Multiplayer xonasida har bir ishtirokchi **Jamoa** maydonidan raqam tanlaydi. Bi
 - **Alt + minimap** yoki **G → Signal** yordamida joyni belgilang. Shtabdagi sherik tugmasi $500 yuboradi.
 - Reyting va natijalar shu brauzerda saqlanadi. Jang yakunidagi takror joriy sahifa xotirasida turadi. Bu vaqti-vaqti bilan olingan holatlardan tuzilgan tasvir. Uzoq janglarda xotirani tejash uchun kadrlar oralig‘i ortadi.
 
+## AQSh razvedka mashinasi
+
+AQShning to‘rtta armiyasida strategik markazdan **Mobile Intel** mashinasini $2 500 ga chiqaring. Mashinani tanlab **Butun xaritani ochish** tugmasini bosing. $5 000 bir marta yechiladi. Faol mashina tirik ekan, jamoangiz butun xarita va minimapni ko‘radi. Oxirgi faol mashina yo‘q qilinganda odatiy ko‘rish chegarasi qaytadi. G menyusidagi vaqtinchalik dron alohida ishlaydi.
+
 ## Shtab va jang
 
 **G** tugmasi orqali general buyruqlari, saflanish, minalar, savdo va grafikani boshqaring. Multiplayerda panel ochilganda ham jang davom etadi.

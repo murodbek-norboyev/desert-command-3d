@@ -239,6 +239,10 @@ rad.push(0,0,84,60,44,26,24,11)
 const production={0:[1],2:[4],3:[5,6],9:[12,13],10:[14]},combat=u=>[5,6,12,13,14,23,24,25,26,27,33,34].includes(u.t)
 const weapons={0:[205,51,1.42],5:[218,76,1.42],6:[342,137,2.45],11:[365,280,1.1],12:[398,185,1.5,108],13:[245,76,.96],14:[158,19,.52]}
 function model(t,f=0,a=0,bank=0,unit={}){
+ if(t===35){
+  model(4,f,a,bank,unit);oval(0,-5,13,9,'#d4e0de');ring(0,-5,13,9,'#28353e')
+  line('#263038',2,0,-5,6,-16);oval(6,-16,3,3,unit.scan?mint:gold);return
+ }
  const blue=colors[f]||colors[0],dark=f?'#8b241d':'#13467b',steel='#424646',ink='#222a2b',sand='#d1b583'
  function box(x,y,w,h,d,k=sand){
  let e=Math.min(11,d*.45)
@@ -509,7 +513,7 @@ function move(u,dt){
  if(!infantry(u))u.dust=time;u.x=q.x;u.y=q.y;u.body=a;u.a=a;if(D(p,u)<1)u.path.pop()
 }
 function closest(p,list){return list.reduce((b,v)=>!b||D(v,p)<D(b,p)?v:b,null)}
-function visible(o){return spectating||o.f!=null&&allies(o.f,0)||spotted(0,o)&&(posts.some(p=>allies(p.owner,0)&&D(p,o)<240)||seen.some(u=>D(o,u)<u.sight))}
+function visible(o){return spectating||o.f!=null&&allies(o.f,0)||spotted(0,o)&&(posts.some(p=>allies(p.owner,0)&&D(p,o)<240)||seen.some(u=>u.h>0&&D(o,u)<u.sight))}
 function boom(p,r,damage,f,ground=false,onlyAir=false,source=null){
  sound(2);scars.push({...{x:p.x,y:p.y,born:time,r:r*.57}});if(scars.length>400)scars.shift()
  for(let i=0;i<27;i++){let a=rand()*T,v=rand()*r*2;parts.push({x:p.x,y:p.y,dx:v*cos(a),dy:v*sin(a),life:.45+rand()*.56})}
@@ -644,7 +648,9 @@ function zone(p,r,k){
  c.save();oval(p.x,p.y,r,r,k+'13');c.setLineDash([10,7]);ring(p.x,p.y,r,r,k);c.restore()
 }
 function refreshMask(){
- c=fog.getContext('2d');rect(0,0,800,MH/4,'black');c.globalCompositeOperation='destination-out'
+ c=fog.getContext('2d')
+ if(seen.some(scanning)){c.clearRect(0,0,fog.width,fog.height);c=ctx;return}
+ rect(0,0,800,MH/4,'black');c.globalCompositeOperation='destination-out'
  for(let u of [...(spectating?units:seen),...posts.filter(p=>allies(p.owner,0)).map(p=>({...p,sight:240}))]){let r=u.sight/4,x=u.x/4,y=u.y/4,g=c.createRadialGradient(x,y,r*.77,x,y,r);g.addColorStop(0,'black');g.addColorStop(1,'transparent');rect(x-r,y-r,2*r,2*r,g)}
  c.globalCompositeOperation='source-over';c=ctx
 }
@@ -894,7 +900,7 @@ canvas.onpointerdown=e=>{
  if(netPlay&&(mode||e.button===2)){
  if(mode===-4&&!origin){origin=p;return}
  let target=pick(p,1)||pick(p,0)
- let kind=mode===-1?'guard':mode===-2?'rally':mode===-3?'sweep':mode===-4?'patrol':mode===7||mode===8?'strike':mode?'build':u?.base&&production[u.t]?'rally':'move'
+ let kind=mode===-1?'guard':mode===-2?'rally':mode===-3?'sweep':mode===-4?'patrol':mode===7||mode===8?'strike':mode?'build':u?.base&&menuFor(u).length?'rally':'move'
  issue(kind,{p,t:mode,formation,origin,target:target?.id,shift:e.shiftKey})
  marker={...p,t:time+.6};mode=0;origin=null;return
  }
@@ -912,8 +918,8 @@ canvas.onpointerdown=e=>{
  sel.filter(combat).forEach((v,i)=>{order(v,null);v.guard={center:p,post:offset(p,i,v.air?64:44)}})
  mode=0;sound(0);return
  }
- if(mode===-2||e.button===2&&u?.base&&production[u.t]){
- if(u&&production[u.t]){u.rally=p;sound(0);notify('Yig‘ilish nuqtasi belgilandi')}
+ if(mode===-2||e.button===2&&u?.base&&menuFor(u).length){
+ if(u&&menuFor(u).length){u.rally=p;sound(0);notify('Yig‘ilish nuqtasi belgilandi')}
  mode=0;return
  }
  if(e.button===2){
@@ -1069,10 +1075,16 @@ names.push('Bombardimonchi','Og‘ir bombardimonchi')
 hp.push(440,510);rad.push(28,30);cost.push(2500,4500);dur.push(21,32)
 weapons[33]=[420,690,6,90];weapons[34]=[420,740,7,90]
 production[9].push(33,34)
+// Mobile intelligence uses the arsenal's electronic warfare chassis.
+roles.push(27)
+names.push('Razvedka');hp.push(420);rad.push(23);cost.push(2500);dur.push(18)
+const scanPrice=5000
+const scanning=u=>u.t===35&&u.scan&&u.h>0
+const globalSight=MW*2
 const slot=(a,t)=>a===2&&t===11?36:roles[t]
 const faction=f=>teams[f]?.army??0
 const spec=u=>catalog[faction(u.f)][u.t]
-const titleOf=(t,f=0)=>catalog[faction(f)][t]?.[0]||names[t]
+const titleOf=(t,f=0)=>t===35?'Mobile Intel':catalog[faction(f)][t]?.[0]||names[t]
 const price=(t,f=0)=>catalog[faction(f)][t]?.[1]??cost[t]
 const health=u=>spec(u)?.[2]??hp[u.t]
 const duration=(t,f)=>catalog[faction(f)][t]?.[3]??dur[t]
@@ -1080,6 +1092,7 @@ const weapon=u=>spec(u)?.[4]||weapons[u.t]
 const pace=u=>spec(u)?.[5]||1
 const cooldown=f=>faction(f)===3?.72:1
 function menuFor(u){
+ if(u.t===32)return arm(u)<4?[35]:[]
  let base=production[u.t]||[],priority=[12,5,23,11,23,23,14,25,5,6,26,6][arm(u)]
  return base.includes(priority)?[priority,...base.filter(t=>t!==priority)]:base
 }
@@ -1134,7 +1147,7 @@ function spotted(f,p){
  if(allies(f,p.f))return true
  if(!p.t||p.air||p.base||p.flash>time-.8)return true
  if(!covered(p)&&!(arm(p)===10&&(infantry(p)||combat(p))))return true
- return units.some(v=>allies(v.f,f)&&D(p,v)<([16,29].includes(v.t)?v.sight:165))
+ return units.some(v=>v.h>0&&allies(v.f,f)&&(scanning(v)||D(p,v)<([16,29].includes(v.t)?v.sight:165)))
 }
 function harm(u,f,power,source){
  if(!power)return
@@ -1193,6 +1206,14 @@ function useAbility(f,i,p){
 function tactics(f,kind,p,u,arg){
  let t=teams[f]
  if(t.dead)return
+ if(kind==='scan'){
+  if(!u||u.f!==f||u.t!==35||u.h<=0||t.army>=4)return 'AQSh razvedka mashinasini tanlang'
+  if(u.scan)return 'Razvedka allaqachon faol'
+  if(money[f]<scanPrice)return 'Razvedka uchun $5 000 kerak'
+  money[f]-=scanPrice
+  u.scan=true;u.sight=globalSight
+  return
+ }
  if(kind==='power')return useAbility(f,arg,p)
  if(kind==='trade'){
   if(!units.some(a=>a.f===f&&a.t===18&&!a.construction)||money[f]<500||t.trade>time||t.energy<0)return 'Bank, quvvat va $500 kerak'
@@ -1319,7 +1340,7 @@ function vision(){
  seen=units.filter(u=>allies(0,u.f)&&u.h>0)
  for(let [f,t] of teams.entries())t.energy=6-units.reduce((s,u)=>s+(u.f===f&&!u.construction?(power[u.t]||0):0),0)
  night=clamp(-cos(time*T/240)*2,0,1)
- for(let u of units)u.sight=u.t===16&&teams[u.f].energy>=0&&!u.construction?850:u.t===29?690:(u.base?488:u.air?470:362)*(1-night*.2)
+ for(let u of units)u.sight=scanning(u)?globalSight:u.t===16&&teams[u.f].energy>=0&&!u.construction?850:u.t===29?690:(u.base?488:u.air?470:362)*(1-night*.2)
 }
 function think(f,s){
  if((onlineMatch?!s.bot:!f)||s.dead)return
@@ -1441,6 +1462,11 @@ function commands(u){
  if(!portrait(t,u.f,a+22,b+38,46,40)){at(a+23,b+40,build?.2:[12,13,28,33,34].includes(t)?.36:infantry({t})?1:.55);model(t,0,-.3);c.restore()}
  txt('$'+price(t),a+79,b+33,13,gold,'center');txt(names[t],a+75,b+49,names[t].length>12?9:10,grey,'center')
  })
+ if(u.t===32&&list.length){
+  txt('Xaritani ochish  •  $5 000',x+126,y+18,14,mint)
+  txt('Mashina orqali yoqiladi',x+126,y+41,13,grey)
+  txt('Maxsus zarbalar uchun G ni bosing',x,y+92,14,grey)
+ }
  if(list.length)return
  if(u.t===21){
  teams[0].tech.forEach((v,i)=>label(x,y+i*26,350,24,['Qurol','Zirh','Tezlik','Qurilish','Ishlab chiqarish'][i]+'  +'+v*15+'%     '+(v===3?'MAX':'$800'),()=>{
@@ -1457,6 +1483,15 @@ function commands(u){
  return
  }
  label(x,y,168,36,fixed(u)?'Aylanib uchish':'To‘xtatish',()=>netPlay?issue('stop'):sel.forEach(v=>order(v,null)))
+ if(u.t===35){
+  if(u.scan)txt('Xarita ochiq  •  Jamoaviy razvedka',x,y+65,16,mint)
+  else label(x,y+44,350,39,'Butun xaritani ochish    $5 000',()=>{
+   if(netPlay)return issue('scan',{ids:[u.id]})
+   notify(tactics(0,'scan',null,u)||'Jamoa uchun xarita ochildi')
+  },false,money[0]>=scanPrice?mint:gold)
+  txt('Mashina yo‘q qilinsa, razvedka tugaydi',x,y+106,14,grey)
+  return
+ }
  if(sel.some(combat)){
  label(x+177,y,175,36,'Qo‘riqlash',()=>{mode=-1;until=0},mode===-1||!!u.guard,mint)
  label(x,y+42,168,36,'F  •  Hujum',()=>{mode=-3;until=0},mode===-3)
@@ -2091,6 +2126,10 @@ function arsenalMesh(u,col){
   block(0,0,0,u.r*1.58,u.r*1.58,5,col)
   mast(-u.r*.64,u.r*.63,5,col)
  }else block(-s*4,0,h*.75,9,infantry(u)?7:16,3,col)
+ if(u.t===35){
+  drum(-6,0,h*.88,6,8,metal,4)
+  block(-6,0,h*.88+9,21,15,3,u.scan?'#55ffbe':'#e6c97c',1,time*1.4)
+ }
  if(u.t===13||u.t===28){
   for(const x of u.t===13?[0]:[-20,20])for(let i=0;i<2;i++)block(x,0,h+1,68,2,1,rubber,1,time*31+i*PI/2)
  }
@@ -2574,6 +2613,9 @@ function battlefieldUI(){
  rect(16,114,171,25,'#0c181ec9');txt(lineText,101,127,13,latency>200?'#ff9475':mint,'center')
  if(!spectating){
  let y=148
+ if(seen.some(scanning)){
+  rect(16,y,171,28,'#102f30ed',mint);txt('◉   XARITA OCHIQ',101,y+14,13,mint,'center');y+=32
+ }
  for(let i=1;i<teams.length;i++)if(allies(0,i)){
   let h=units.find(v=>v.f===i&&!v.t)
   label(16,y,171,29,(teams[i].name||'AI '+i)+(h?'   ↗':'  ×'),()=>{if(h)center(h.x,h.y)},false,colors[i]);y+=32
@@ -2657,7 +2699,7 @@ function recordHistory(){
  if(menu==='setup'||pause||entering||replay||counted)return
  if(time-lastShot>=interval||end){
   lastShot=time
-  tape.push({time,x:X+W/2/z,y:Y+V/2/z,z,yaw,tilt,night,units:units.map(v=>[v.id,v.t,v.f,v.x,v.y,v.a,v.h,v.construction,v.body,v.alt,v.bank,v.air,v.base,v.open,v.sight]),posts:posts.map(p=>({...p})),scars:scars.slice(-12),shots:events.map(e=>({type:e.type,p:{...e.p},life:e.life,total:e.total,x:e.x,y:e.y,from:e.from,missile:e.missile,f:e.f}))})
+  tape.push({time,x:X+W/2/z,y:Y+V/2/z,z,yaw,tilt,night,units:units.map(v=>[v.id,v.t,v.f,v.x,v.y,v.a,v.h,v.construction,v.body,v.alt,v.bank,v.air,v.base,v.open,v.sight,v.scan]),posts:posts.map(p=>({...p})),scars:scars.slice(-12),shots:events.map(e=>({type:e.type,p:{...e.p},life:e.life,total:e.total,x:e.x,y:e.y,from:e.from,missile:e.missile,f:e.f}))})
   if(tape.length>1500){tape=tape.filter((_,i)=>!(i%2));interval*=2}
  }
  if(end){
@@ -2685,7 +2727,7 @@ function drawReplay(){
  try{
  ;({time,z,yaw,tilt,night,posts,scars}=frame)
  events=frame.shots;marks=[];sel=[];parts=[];mode=0;marker=null
- units=frame.units.map(([id,t,f,x,y,a,h,construction,body,alt,bank,air,base,open,sight])=>({id,t,f,x,y,a,h,construction,body,alt,bank,air,base,open,sight,r:rad[t],queue:[]}))
+ units=frame.units.map(([id,t,f,x,y,a,h,construction,body,alt,bank,air,base,open,sight,scan])=>({id,t,f,x,y,a,h,construction,body,alt,bank,air,base,open,sight,scan,r:rad[t],queue:[]}))
  seen=units.filter(v=>spectating||allies(0,v.f));center(frame.x,frame.y)
  if(three)render3D();else{at(-X*z,56-Y*z,z);scene();c.restore()}
  rect(0,0,W,56,'#101a20');txt('▶   JANG TAKRORI     '+clock(time)+'   /   '+clock(tape.at(-1).time),20,28,18,gold)

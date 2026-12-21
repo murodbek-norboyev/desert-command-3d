@@ -38,7 +38,7 @@ export function createBattle(players,options){
    if(!Number.isInteger(t)||!teams[t]||!allies(f,t)||t===f||teams[t].dead||money[f]<500)return 'Sherikni va mablag‘ni tekshiring'
    money[f]-=500;money[t]+=500;return
   }
-  if(['power','trade','mine','bridge'].includes(m.kind))return tactics(f,m.kind,p,u,t)
+  if(['scan','power','trade','mine','bridge'].includes(m.kind))return tactics(f,m.kind,p,u,t)
   if(m.kind==='strike'){
    if(!p||![7,8].includes(t)||team.cool[t-7]>0||!canSee(f,p))return 'Nishon ko‘rinishi va zarba tayyor bo‘lishi kerak'
    return useAbility(f,t===7?2:1,p)
@@ -56,10 +56,10 @@ export function createBattle(players,options){
     unload(u);u.h=0;return
    }
    if(u.construction)return fail
-   if(m.kind==='rally'&&production[u.t]&&p)u.rally=p
+   if(m.kind==='rally'&&menuFor(u).length&&p)u.rally=p
    if(m.kind==='gate'&&u.t===20){u.open=!u.open;grid();for(let v of units)v.path=null}
    if(m.kind==='train'){
-    if(!production[u.t]?.includes(t)||money[f]<price(t,f)||t!==4&&u.queue.length>=6)return fail
+    if(!menuFor(u).includes(t)||money[f]<price(t,f)||t!==4&&u.queue.length>=6)return fail
     money[f]-=price(t,f);u.queue.push(t)
    }
    if(m.kind==='cancel'&&u.queue.length){money[f]+=price(u.queue.pop(),f);if(!u.queue.length)u.timer=null}
@@ -100,7 +100,7 @@ export function createBattle(players,options){
   let allowed=u=>allies(f,u.f)||canSee(f,u)
   const data=units.filter(allowed).map(u=>{
    let {id,t,f:owner,x,y,a,body,bank,alt,h,construction,flash,dust,open,loaded}=u
-   let v={ammo:u.ammo,vet:u.vet,disabled:u.disabled,id,t,f:owner,x,y,a,body,bank,alt,h,construction,flash,dust,open,loaded}
+   let v={scan:u.scan,ammo:u.ammo,vet:u.vet,disabled:u.disabled,id,t,f:owner,x,y,a,body,bank,alt,h,construction,flash,dust,open,loaded}
    if(owner===f)Object.assign(v,{goal:u.dest&&{x:u.dest.x,y:u.dest.y},queue:u.queue,timer:u.timer,rally:u.rally,guard:u.guard,cash:u.cash,fuel:u.fuel,cargo:u.cargo?.length,home:u.home?.id})
    return v
   })

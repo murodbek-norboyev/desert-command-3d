@@ -231,3 +231,37 @@ test('Superweapon initial timers belong to the selected player',()=>{
  assert.deepEqual(m.snapshot(0).cd,[85,115])
  assert.deepEqual(m.snapshot(1).cd,[85*.72,115*.72])
 })
+
+test('Paid USA mobile scan shares vision until the vehicle is lost',()=>{
+ const m=createBattle([{slot:7,side:0,army:0},{slot:1,side:0,army:4},{slot:3,side:2,army:9}],{level:1})
+ const state=()=>m.snapshot(0)
+ const [h,d]=state().units
+ function wait(n){for(let i=0;i<n;i++)m.step()}
+ function build(t){
+  for(let a=0;a<7;a+=.3){
+  const p={x:h.x+240*Math.cos(a),y:h.y+240*Math.sin(a)}
+  if(!m.action(0,{kind:'build',ids:[d.id],t,p}))break
+  }
+  wait(800)
+  return state().units.find(v=>v.f===0&&v.t===t)
+ }
+ assert.equal(build(18).construction,0)
+ wait(11000)
+ const b=build(32)
+ assert.equal(b.construction,0)
+ m.action(0,{kind:'train',ids:[b.id],t:35})
+ wait(1500)
+ const van=state().units.find(u=>u.t===35),before=state().money
+ const scan={kind:'scan',ids:[van.id]}
+ const revealed=f=>m.snapshot(f).units.some(u=>u.f===2)
+ assert(!revealed(0)&&!revealed(1))
+ assert.ok(m.action(1,scan))
+ assert.equal(m.action(0,scan),undefined)
+ assert.ok(m.action(0,scan))
+ assert.equal(state().money,before-5000)
+ wait(400)
+ assert(revealed(0)&&revealed(1))
+ assert(!m.snapshot(2).units.some(u=>u.f===0))
+ m.forfeit(0);wait(1)
+ assert(!revealed(1))
+})
