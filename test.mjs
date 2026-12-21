@@ -265,3 +265,23 @@ test('Paid USA mobile scan shares vision until the vehicle is lost',()=>{
  m.forfeit(0);wait(1)
  assert(!revealed(1))
 })
+
+for(const [t,field,name] of [[23,3,'tank'],[12,9,'fighter']]){
+ test('A moving '+name+' returns HQ fire without losing its destination',()=>{
+  const m=start([{slot:0,side:0,army:0},{slot:1,side:1,army:0}])
+  const unit=type=>m.snapshot(0).units.find(u=>u.t===type&&u.f===0)
+  const builder=unit(1)
+  m.action(0,{kind:'build',ids:[builder.id],p:{x:builder.x+140,y:builder.y},t:field})
+  step(m,500)
+  m.action(0,{kind:'train',ids:[unit(field).id],t})
+  for(let n=0;n<300&&!unit(t);n++)m.step()
+  const hq=m.snapshot(1).units[0],p={x:hq.x+760,y:hq.y+120}
+  m.action(0,{kind:'move',ids:[unit(t).id],p})
+  for(let n=0;n<300&&!unit(t).flash;n++)m.step()
+  assert.ok(m.snapshot(1).units[0].flash)
+  assert.ok(unit(t).flash)
+  assert.deepEqual(unit(t).goal,p)
+  step(m,22)
+  assert.ok(m.snapshot(1).units[0].h<hq.h)
+ })
+}

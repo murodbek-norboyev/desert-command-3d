@@ -437,7 +437,24 @@ function offset(p,i,step=43){
  let a=i*2.4,r=step*Math.sqrt(i)
  return {x:clamp(p.x+r*cos(a),16,MW-16),y:clamp(p.y+r*sin(a),16,MH-16)}
 }
-function order(u,p,target=null){u.todo=[];u.work=u.patrol=null;u.sweep=false;u.leg=0;
+// Keep temporary defensive reactions separate from the command queue.
+function threatened(u,enemy){
+ if(!combat(u)||u.h<=0||!enemy||enemy.h<=0||allies(u.f,enemy.f)||!canHit(u,enemy))return
+ u.threat={id:enemy.id,until:time+9,x:enemy.x,y:enemy.y}
+}
+function counterTarget(u){
+ const t=u.threat
+ if(!t)return null
+ const v=units.find(o=>o.id===t.id)
+ if(time>=t.until||!v||v.h<=0||allies(u.f,v.f)||!canHit(u,v)){
+  u.threat=null
+  return null
+ }
+ // Only update the last firing position while the attacker is visible.
+ if(canSee(u.f,v)){t.x=v.x;t.y=v.y;return v}
+ return null
+}
+function order(u,p,target=null){u.threat=null;u.counterMove=null;u.todo=[];u.work=u.patrol=null;u.sweep=false;u.leg=0;
  if(fixed(u)){
  u.orbit={x:p?.x??u.x,y:p?.y??u.y}
  u.pass=null;u.run=null;u.transit=!!p&&!target
@@ -461,10 +478,15 @@ function fly(u,foes,dt){
  else if(u.patrol)u.orbit=u.patrol[u.leg^=1]
  }
  let available=v=>canHit(u,v)&&v.h>0&&!allies(v.f,u.f)&&D(v,u.guard?.center||post)<(u.guard?280:385)&&(onlineMatch?canSee(u.f,v):u.f||visible(v))
- let b=u.target||(!u.transit&&(u.run&&available(u.run)?u.run:closest(u,foes.filter(available))))
+ const reply=counterTarget(u)
+ const intercept=reply&&(!u.guard||D(reply,u.guard.center)<reach+180)&&D(reply,u)<reach+420
+ let b=u.target||(intercept&&reply)||(!u.transit&&(u.run&&available(u.run)?u.run:closest(u,foes.filter(available))))
  let wanted=u.a
- if(u.pass&&D(u,u.pass)>490)u.pass=null
+ if(u.pass&&D(u,u.pass)>(intercept?230:490))u.pass=null
  if(u.pass)wanted=u.pass.a
+ else if(!b&&u.threat&&!u.guard&&D(u,u.threat)>240){
+  wanted=Math.atan2(u.threat.y-u.y,u.threat.x-u.x)
+ }
  else if(b){
  u.run=b
  let d=D(u,b)
@@ -473,7 +495,8 @@ function fly(u,foes,dt){
  if(u.fuel>0&&d<=reach&&d>minimum&&error<.18&&u.reload<=0){
  let life=d/690
  launch(u,b,{type:'shot',source:{id:u.id,x:u.x,y:u.y,t:u.t,base:u.base,air:u.air},from:altitude(u)+(u.base?44:16),x:u.x,y:u.y,p:{x:b.x,y:b.y},lock:u.t===12?b:null,ground:u.t!==12,air:b.air,life,total:life,r:u.t===12?65:115,d:damage,f:u.f,missile:true})
- u.fuel--;sound(1);u.reload=delay;u.pass={x:u.x,y:u.y,a:wanted}
+ if(b===reply)u.threat=null
+ u.fuel--;u.flash=time+.12;sound(1);u.reload=delay;u.pass={x:u.x,y:u.y,a:wanted}
  }else if(d<145&&error>.52||d<100){
  u.pass={x:u.x,y:u.y,a:u.a};wanted=u.a
  }
@@ -503,7 +526,7 @@ function move(u,dt){
  if(d<=l){u.dest=null;u.manual=false}
  return
  }
- if(!u.path||u.repath<=0&&(u.target||u.hunt||u.stuck||u.work))route(u,u.dest)
+ if(!u.path||u.repath<=0&&(u.target||u.hunt||u.stuck||u.work||u.counterMove))route(u,u.dest)
  let p=u.path.at(-1)
  if(!p){u.dest=null;u.path=null;u.manual=false;u.stuck=false;return}
  let a=Math.atan2(p.y-u.y,p.x-u.x),l=Math.min(D(p,u),dt*(u.t===4?110:infantry(u)?64:u.t===23?53:82)*pace(u)*(1+teams[u.f].tech[2]*.15)),q={x:u.x+l*cos(a),y:u.y+l*sin(a)}
@@ -564,21 +587,36 @@ function tick(dt){
  let [r,damage,delay]=weapon(u)
  if(u.target&&(u.target.h<=0||allies(u.target.f,u.f)||!units.includes(u.target)||!spotted(u.f,u.target))){u.target=u.dest=null;u.manual=false}
  let foes=(u.f?units:ai).filter(v=>!allies(v.f,u.f)&&v.h>0&&canHit(u,v)&&spotted(u.f,v)),near=closest(u,foes.filter(v=>v.h>0&&D(u,v)<r+v.r))
- let b=u.target||near||(u.raid&&closest(u,foes))
+ const reply=counterTarget(u)
+ const inReach=reply&&D(u,reply)<r+reply.r
+ const moving=u.manual&&u.dest&&!u.target&&!u.sweep
+ let b=u.target||(inReach&&reply)||near||(u.raid&&closest(u,foes))
+ if(u.counterMove&&(!u.threat||u.counterMove!==u.threat.id||b)){
+  u.dest=u.path=u.counterMove=null
+ }
+ if(!b&&u.threat&&!u.guard&&!moving&&!u.sweep&&!u.base&&!u.patrol&&(!u.dest||u.counterMove)){
+  // Approach only the last known position, never chase across the map.
+  const d=D(u,u.threat)
+  if(d>45&&d<680){
+   if(!u.counterMove)u.path=null
+   u.counterMove=u.threat.id;u.dest=u.threat
+  }
+ }
  if(u.guard){
  let g=u.guard
- b=closest(u,foes.filter(v=>v.h>0&&D(v,g.center)<=280&&canSee(u.f,v)))
+ b=(inReach&&reply)||closest(u,foes.filter(v=>v.h>0&&D(v,g.center)<=280&&canSee(u.f,v)))
  if(b!==u.hunt){u.path=u.dest=null;u.hunt=b}
  if(!b){if(D(u,g.post)>42)u.dest=g.post;else u.dest=u.path=null}
  }
- if(b&&D(b,u)<r+b.r&&(!u.manual||u.target||u.sweep)){
- if(!u.sweep){u.dest=null;u.path=null}u.a=Math.atan2(b.y-u.y,b.x-u.x)
+ if(b&&D(b,u)<r+b.r&&(!moving||inReach)){
+ if(!u.sweep&&!moving){u.dest=null;u.path=null}u.a=Math.atan2(b.y-u.y,b.x-u.x)
  if(u.reload<=0&&(!ammoLimit(u)||u.ammo>=1)){
  if(ammoLimit(u))u.ammo--;let rocket=[6,11,12,13,24,25,27].includes(u.t);u.flash=time+.12;u.reload=delay;sound(1)
  let life=rocket?.43:u.t===14?.12:.31;launch(u,b,{type:'shot',source:{id:u.id,x:u.x,y:u.y,t:u.t,base:u.base,air:u.air},from:altitude(u)+(u.base?44:16),x:u.x,y:u.y,p:{x:b.x,y:b.y},total:life,life,onlyAir:u.t===24,ground:[5,14,23,25,26].includes(u.t),lock:(u.t===11||b.air)?b:null,missile:u.t===11,r:u.t===25?93:rocket?62:32,d:u.t===22?damage*u.cargo.length:damage,f:u.f})
  }
  if(u.sweep)continue
- }else if(b&&!u.base&&(u.target||u.raid||u.guard))u.dest=b
+ if(moving){const aim=u.a;move(u,dt);u.a=aim;continue}
+ }else if(b&&!u.base&&!moving&&(u.target||u.raid||u.guard))u.dest=b
  }
  move(u,dt)
  }
@@ -1097,6 +1135,7 @@ function menuFor(u){
  return base.includes(priority)?[priority,...base.filter(t=>t!==priority)]:base
 }
 function launch(u,b,e){
+ threatened(b,u)
  const a=arm(u)
  if(a===7&&[5,6,23,25,33,34].includes(u.t))e.r*=1.51
  if(a===11&&e.r>=60)e.r*=1.34
@@ -1158,7 +1197,7 @@ function harm(u,f,power,source){
    mult*=1-.32*cos(angle)
   }
   if(!u.air&&!source.air&&terrainLevel(source)-terrainLevel(u)>5)mult*=1.18
-  if(attacker)mult*=1+grade(attacker)*.12
+  if(attacker){mult*=1+grade(attacker)*.12;threatened(u,attacker)}
 
  }
  if(arm(u)===5&&source&&[5,23].includes(u.t)&&cos(Math.atan2(source.y-u.y,source.x-u.x)-(u.body??u.a))>0)mult*=.83

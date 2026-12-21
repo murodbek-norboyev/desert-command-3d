@@ -65,6 +65,10 @@ Multiplayer xonasida har bir ishtirokchi **Jamoa** maydonidan raqam tanlaydi. Bi
 
 AQShning to‘rtta armiyasida strategik markazdan **Mobile Intel** mashinasini $2 500 ga chiqaring. Mashinani tanlab **Butun xaritani ochish** tugmasini bosing. $5 000 bir marta yechiladi. Faol mashina tirik ekan, jamoangiz butun xarita va minimapni ko‘radi. Oxirgi faol mashina yo‘q qilinganda odatiy ko‘rish chegarasi qaytadi. G menyusidagi vaqtinchalik dron alohida ishlaydi.
 
+## Hujumga javob
+
+Harakatdagi tank va vertolyot hujumchi qurol masofasida bo‘lsa, manzilini saqlagan holda javob otadi. Bo‘sh turgan texnika uzoqdan o‘q uzgan dushmanning oxirgi ma’lum joyiga yaqinlashadi. Qiruvchi javob hujumidan so‘ng parvozini davom ettiradi. Siz belgilagan hujum nishoni ustuvor. Tank va bombardimonchi faqat yerdagi nishonlarga zarba beradi.
+
 ## Shtab va jang
 
 **G** tugmasi orqali general buyruqlari, saflanish, minalar, savdo va grafikani boshqaring. Multiplayerda panel ochilganda ham jang davom etadi.
