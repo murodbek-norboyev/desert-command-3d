@@ -63,12 +63,20 @@ Multiplayer xonasida har bir ishtirokchi **Jamoa** maydonidan raqam tanlaydi. Bi
 
 | Armiya | Ustunlik |
 | --- | --- |
-| Falcon | Aviatsiya zarari |
-| Titan | Tank zirhi, tank va artilleriya zarari |
-| Viper | Tezlik va piyoda yashirinishi |
-| Sentinel | Bino chidamliligi va mudofaa zarari |
+| USA Air Force | Aviatsiya zarari +22%, tezkor qiruvchilar |
+| USA Standard | Tejamkor ishlab chiqarish, universal zirhli texnika |
+| USA Laser | Aniq lazer nuri va uzoq masofa |
+| USA Superweapon | Kuchli mudofaa, maxsus zarbalar 28% tezroq tayyor |
+| China Standard | Mustahkam zirh, tez yig‘iladigan texnika |
+| China Tank | Overlord juft to‘pi va qalin old zirh |
+| China Infantry | Tezotar piyodalar va mustahkam bunker |
+| China Nuclear | Keng portlash hududi, uzoq masofali artilleriya |
+| GLA Standard | Arzon va tezkor mashinalar |
+| GLA Toxin | Uch bosqichli qo‘shimcha zarar |
+| GLA Stealth | Yashirin piyoda va texnika, birinchi zarba +35% |
+| GLA Demolition | Kuchli portlashlar, kamroq o‘q-dori |
 
-Dushmanga zarar yetkazish va nuqtalarni egallash XP beradi. 0, 100, 260, 480 va 760 XP da razvedka, artilleriya, havo zarbasi, desant va superqurollar ochiladi. Dozerning uchinchi qurilish bo‘limida strategik markaz bor. Markaz qurilgach ballistik raketa, orbital lazer, EMP va bombardimonchi bitta 300 soniyali taymerni ishlatadi.
+Dushmanga zarar yetkazish va nuqtalarni egallash XP beradi. 0, 100, 260, 480 va 760 XP da razvedka, artilleriya, havo zarbasi, desant va superqurollar ochiladi. Dozerning uchinchi qurilish bo‘limida strategik markaz bor. Markaz qurilgach ballistik raketa, orbital lazer, EMP va bombardimonchi bitta 300 soniyali (USA Superweapon uchun 216 soniyali) taymerni ishlatadi.
 
 - Tankning orqasidan urish ko‘proq zarar yetkazadi. Tepalik, pana va birlik tajribasi jangga ta’sir qiladi.
 - Mexanik avtomatik mina tozalaydi va o‘q-dori to‘ldiradi. Bosh bino, zavod, ta’minot va ta’mirlash markazlari ham o‘q-dori beradi.
@@ -93,7 +101,7 @@ Jami 12 × 66 = 792 ta sinov profili. Bir xil vazifani bajaradigan modellar umum
 - ← va → bilan keyingi yoki oldingi modelni tanlang. Space sinovni boshlaydi yoki to‘xtatadi.
 - **← O‘yin** tugmasi asosiy menyuga qaytaradi.
 
-Sinovlar oldindan belgilangan sahnalardir. Ular yakka jang va multiplayerdagi ishlab chiqarish menyularini o‘zgartirmaydi. Arsenal uchun WebGL kerak. Three.js r160 va uning MIT litsenziyasi HTML ichida saqlanadi. Sahifa faqat arsenal ochilganda alohida freymda ishga tushadi.
+Yakka jangda armiya va AI raqiblarini sozlash uchun **Armiya va jamoa** tugmasini bosing. Onlayn xonada o‘z armiyangizni tanlang. Jangda har bir yo‘nalish arsenalning 31 ta rolidan foydalanadi. Devor va darvoza umumiy. Aerodromda ikkita bombardimonchi ham mavjud. Og‘ir bombardimonchi ikki bosqichli zarba beradi. Jang iqtisodiyoti va uzluksiz otish uchun ayrim narxlar va qurol ko‘rsatkichlari poligondan farq qiladi. Arsenal uchun WebGL kerak. Three.js r160 va uning MIT litsenziyasi HTML ichida saqlanadi. Sahifa faqat arsenal ochilganda alohida freymda ishga tushadi.
 
 ### Qurol ko‘rsatkichlari
 

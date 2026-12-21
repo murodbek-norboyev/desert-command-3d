@@ -8,7 +8,7 @@ export function createBattle(players,options){
  const onlineMatch=true
  /* SHARED RULES */
  const config=[options.level,players.length-1,3,players[0].slot]
- const teams=players.map((p,i)=>({...p,energy:6,tech:[0,0,0],built:0,kills:0,lost:0,earned:0,next:9+i,raid:[150,112,87,63][config[0]]+i*4,cycle:0,dead:false,cool:[85,115]}))
+ const teams=players.map((p,i)=>({...p,army:p.army??i%12,energy:6,tech:[0,0,0],built:0,kills:0,lost:0,earned:0,next:9+i,raid:[150,112,87,63][config[0]]+i*4,cycle:0,dead:false,cool:[85,115]}))
  const money=teams.map(()=>5000),rocks=canyonObstacles(),docks=cashSites.map(p=>({...xy(p),r:58}))
  const posts=flags.map(p=>({...xy(p),owner:-1,capture:0,pay:0}))
  const allies=(f,b)=>f>=0&&b>=0&&teams[f]?.side===teams[b]?.side
@@ -45,24 +45,24 @@ export function createBattle(players,options){
   }
   if(!u)return
   if(m.kind==='build'){
-   if(!p||u.t!==1||![2,3,9,10,11,15,16,17,18,19,20,21,22,32].includes(t)||money[f]<cost[t]||!canSee(f,p)||!siteOK(p,t))return 'Joyni va mablag‘ni tekshiring'
-   money[f]-=cost[t];let b=spawn(t,f,p.x,p.y,true);order(u,b);u.job=b
+   if(!p||u.t!==1||![2,3,9,10,11,15,16,17,18,19,20,21,22,32].includes(t)||money[f]<price(t,f)||!canSee(f,p)||!siteOK(p,t))return 'Joyni va mablag‘ni tekshiring'
+   money[f]-=price(t,f);let b=spawn(t,f,p.x,p.y,true);order(u,b);u.job=b
    for(let v of units)v.path=null
    return
   }
   if(u.base&&!['move','guard','sweep','patrol','stop'].includes(m.kind)){
    if(m.kind==='sell'||m.kind==='destroy'){
-    if(m.kind==='sell'&&u.t)money[f]+=cost[u.t]/2+u.queue.reduce((sum,v)=>sum+cost[v],0)
+    if(m.kind==='sell'&&u.t)money[f]+=price(u.t,f)/2+u.queue.reduce((sum,v)=>sum+price(v,f),0)
     unload(u);u.h=0;return
    }
    if(u.construction)return fail
    if(m.kind==='rally'&&production[u.t]&&p)u.rally=p
    if(m.kind==='gate'&&u.t===20){u.open=!u.open;grid();for(let v of units)v.path=null}
    if(m.kind==='train'){
-    if(!production[u.t]?.includes(t)||money[f]<cost[t]||t!==4&&u.queue.length>=6)return fail
-    money[f]-=cost[t];u.queue.push(t)
+    if(!production[u.t]?.includes(t)||money[f]<price(t,f)||t!==4&&u.queue.length>=6)return fail
+    money[f]-=price(t,f);u.queue.push(t)
    }
-   if(m.kind==='cancel'&&u.queue.length){money[f]+=cost[u.queue.pop()];if(!u.queue.length)u.timer=null}
+   if(m.kind==='cancel'&&u.queue.length){money[f]+=price(u.queue.pop(),f);if(!u.queue.length)u.timer=null}
    if(m.kind==='research'&&u.t===21&&[0,1,2,3,4].includes(t)&&team.energy>=0&&team.tech[t]<3&&money[f]>=800){team.tech[t]++;money[f]-=800}
    if(m.kind==='unload'&&carrier(u))unload(u)
    return

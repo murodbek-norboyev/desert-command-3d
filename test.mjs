@@ -155,18 +155,21 @@ test('Private rooms, color reservation, teams, spectator and signals', {timeout:
   return ws
  }
  const a=await connect(),b=await connect(),c=await connect(),viewer=await connect()
- let pass='test-room',team=await a.ask({type:'create',pass,name:'A',color:4},'seat'),code=team.code
+ let pass='test-room',team=await a.ask({type:'create',pass,name:'A',color:4,army:9},'seat'),code=team.code
  assert.equal((await b.ask({type:'list'},'rooms')).rooms.length,0)
  await b.ask({type:'join',pass,name:'B',code},'seat')
  await c.ask({type:'join',pass,name:'C',code},'seat')
  await b.ask({type:'choose',key:'color',value:4},'error')
  let lobby
  await b.ask({type:'choose',key:'side',value:0},'lobby')
+ await b.ask({type:'choose',key:'army',value:11},'lobby')
+ b.post({type:'choose',key:'army',value:12})
  let allReady=new Promise(resolve=>a.on('message',data=>{
   let m=JSON.parse(data);if(m.type==='lobby'&&m.people.every(p=>p.ready))resolve(m)
  }))
  for(let ws of [a,b,c])ws.post({type:'ready',ready:true})
  lobby=await allReady
+ assert.deepEqual(lobby.people.map(p=>p.army),[9,11,0])
  assert.equal(lobby.people[1].side,lobby.people[0].side)
  assert.notEqual(lobby.people[0].color,lobby.people[1].color)
  await a.ask({type:'start'},'start')
@@ -174,6 +177,7 @@ test('Private rooms, color reservation, teams, spectator and signals', {timeout:
  await denied.ask({type:'watch',code,pass:'wrong'},'error')
  const full=await viewer.ask({type:'watch',code,pass},'state')
  assert.equal(full.units.length,6)
+ assert.deepEqual(full.teams.map(t=>t.army),[9,11,0])
  let leak=false
  c.on('message',data=>{if(['chat','signal'].includes(JSON.parse(data).type))leak=true})
  let chat=b.wait('chat'),ping=b.wait('signal')
@@ -184,4 +188,46 @@ test('Private rooms, color reservation, teams, spectator and signals', {timeout:
  assert.equal((await c.wait('state')).units.length,2)
  assert.equal((await a.wait('state')).units.length,4)
  assert.equal(leak,false)
+})
+
+test('All twelve armies apply their own builder prices, production and refunds',()=>{
+ const costs=new Set(),health=new Set()
+ for(let army=0;army<12;army++){
+  const m=start([{...pair[0],army},pair[1]])
+  const [hq,worker]=m.snapshot(0).units
+  health.add(hq.h)
+  const train={kind:'train',t:1,ids:[hq.id]}
+  m.action(0,train)
+  const price=5000-m.snapshot(0).money
+  assert.ok(price>0);costs.add(price)
+  m.action(0,{kind:'cancel',ids:[hq.id]})
+  assert.equal(m.snapshot(0).money,5000)
+  m.action(0,train);step(m,210)
+  const created=m.snapshot(0).units.filter(u=>u.t===1)
+  assert.equal(created.length,2)
+  assert.equal(created[1].h,worker.h)
+  assert.equal(m.snapshot(0).money,5000-price)
+ }
+ assert.ok(costs.size>3&&health.size>3)
+})
+
+test('Heavy bombers require an airfield, and can be ordered after construction',()=>{
+ const m=start()
+ const [hq,builder]=m.snapshot(0).units
+ m.action(0,{kind:'train',t:34,ids:[hq.id]})
+ assert.equal(m.snapshot(0).money,5000)
+ m.action(0,{kind:'build',ids:[builder.id],p:{x:332,y:900},t:9})
+ step(m,540)
+ const strip=m.snapshot(0).units.find(u=>u.t===9)
+ assert.equal(strip.construction,0)
+ m.action(0,{kind:'train',t:33,ids:[strip.id]})
+ assert.deepEqual(m.snapshot(0).units.find(u=>u.t===9).queue,[33])
+ step(m,450)
+ assert.equal(m.snapshot(0).units.find(u=>u.t===33).fuel,1)
+})
+
+test('Superweapon initial timers belong to the selected player',()=>{
+ const m=start([pair[0],{...pair[1],army:3}])
+ assert.deepEqual(m.snapshot(0).cd,[85,115])
+ assert.deepEqual(m.snapshot(1).cd,[85*.72,115*.72])
 })

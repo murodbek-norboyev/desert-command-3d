@@ -46,7 +46,7 @@ function begin(r,ws){
  let list=roster(r)
  for(let i=0;i<r.options.bots;i++){
   let next=k=>[3,7,1,5,0,4,2,6].find(v=>!list.some(p=>p[k]===v))
-  list.push({name:'AI '+(i+1),slot:next('slot'),color:next('color'),side:10+i,army:i%4,bot:true})
+  list.push({name:'AI '+(i+1),slot:next('slot'),color:next('color'),side:10+i,army:(i*5+4)%12,bot:true})
  }
  if(new Set(list.map(p=>p.side)).size<2)return error(ws,'Raqib jamoani tanlang yoki AI qo‘shing')
  r.battle=createBattle(list,r.options)
@@ -91,7 +91,7 @@ function receive(ws,m){
    let color=Array.from({length:8},(_,i)=>i).find(s=>!r.people.some(p=>p.color===s))
    if(valid(m.color,8)&&!r.people.some(a=>a.color===m.color))color=m.color
    const side=Array.from({length:8},(_,i)=>i).find(i=>!r.people.some(a=>a.side===i))
-   p={army:valid(m.army,4)?m.army:0,name:clean(m.name,16)||'Player '+(color+1),slot,color,side,ready:false,token:randomBytes(24).toString('hex')}
+   p={army:valid(m.army,12)?m.army:0,name:clean(m.name,16)||'Player '+(color+1),slot,color,side,ready:false,token:randomBytes(24).toString('hex')}
    r.people.push(p)
   }
   ws.room=r;ws.person=p;p.ws=ws;r.empty=null;identify(ws)
@@ -125,7 +125,7 @@ function receive(ws,m){
  if(m.type==='ready')p.ready=!!m.ready
  else if(m.type==='options'&&f===0&&valid(m.bots,9-r.people.length)&&valid(m.level,4)){
   r.options={bots:m.bots,level:m.level};r.people.forEach(v=>v.ready=false)
- }else if(m.type==='choose'&&['side','color','slot','army'].includes(m.key)&&valid(m.value,m.key==='army'?4:8)){
+ }else if(m.type==='choose'&&['side','color','slot','army'].includes(m.key)&&valid(m.value,m.key==='army'?12:8)){
   if(['color','slot'].includes(m.key)&&r.people.some(v=>v!==p&&v[m.key]===m.value))return error(ws,'Bu joy yoki rang band')
   p[m.key]=m.value;p.ready=false
  }else return
