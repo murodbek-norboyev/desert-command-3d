@@ -2,6 +2,10 @@
 
 Brauzerda ishlaydigan 3D strategiya o‘yini. Yakka jangni boshlash uchun `public/index.html` faylini oching. Internet va server talab qilinmaydi.
 
+## Yakka jangda bazalarni joylashtirish
+
+AI sonini belgilang. Xarita ostidan **Siz** yoki kerakli **AI** tugmasini tanlab, xaritadagi boshlang‘ich nuqtani bosing. Band nuqtani tanlasangiz, ikki o‘yinchi joy almashadi. Har bir xarita uchun joylashuv alohida saqlanadi. **Yakka jang** tugmasi bilan boshlang.
+
 ## Multiplayer
 
 Server uchun Node.js 20 yoki undan yangi versiyasi va npm kerak. Loyiha papkasida quyidagilarni bajaring.

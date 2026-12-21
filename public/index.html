@@ -1310,14 +1310,12 @@ function startBattle(){
  }
  money=teams.map((_,i)=>i?[4200,5500,7000,8800][config[0]]:5000)
  cd=[85,115]
- let square=config[2]===3,basePoint=f=>xy(positions[(config[3]+[0,4,2,6,3,7,1,5][f])%8])
- let start=square?basePoint(0):{x:528,y:400}
+ const slots=baseSlots(config),start=baseLocation(config[2],slots[0])
  spawn(0,0,start.x,start.y)
  let spot=free({x:start.x+(start.x>1600?-160:160),y:start.y+(start.y>1600?-88:88)})
  sel=[spawn(1,0,spot.x,spot.y)]
  for(let f=1;f<teams.length;f++){
- let [x,y]=bases[f]||[0,0];if(square)({x,y}=basePoint(f));if(f===4&&config[2]===1)x=1780
- let p=square?{x,y}:free({x,y}),hq=spawn(0,f,p.x,p.y)
+ const p=baseLocation(config[2],slots[f]),hq=spawn(0,f,p.x,p.y)
  let store=expand(hq,2,true);if(store)produce(store,4)
  expand(hq,3,true);produce(hq,5);produce(hq,1)
  }
@@ -1544,7 +1542,7 @@ function overlay(){
  label(x,y+445,568,45,'Jangga qaytish',()=>{menu='';pause=false})
  }else{
  txt(maps[config[2]]+'   /   '+levels[config[0]]+'   /   '+clock(time),a,y+78,17,grey,'center')
- ;[['Davom etish',()=>pause=false],['Saqlash',saveBattle],['Saqlangan jangni ochish',restore],['Boshqaruv',()=>menu='help'],['Yangi jang',()=>{settings=config.slice();menu='setup';info=''}]].forEach(([s,fn],i)=>label(x+85,y+119+i*64,398,51,s,fn,i===0))
+ ;[['Davom etish',()=>pause=false],['Saqlash',saveBattle],['Saqlangan jangni ochish',restore],['Boshqaruv',()=>menu='help'],['Yangi jang',()=>{settings=config.slice();placing=0;menu='setup';info=''}]].forEach(([s,fn],i)=>label(x+85,y+119+i*64,398,51,s,fn,i===0))
  }
  if(info)txt(info,a+48,y+482,14,mint,'center')
 }
@@ -1635,6 +1633,54 @@ function control(dt){
  if(p.owner>=0&&(p.pay+=dt)>=10){credit(p.owner,p.oil?160:80);p.pay=0}
  }
 }
+// A full permutation per map keeps hidden AI seats free of collisions when counts change.
+let placing=0
+function baseSlots(options){
+ const map=options[2],saved=options[8]?.[map]
+ if(saved)return saved
+ if(map!==3)return [0,1,2,3,4]
+ return [0,4,2,6,3,7,1,5].map(i=>(i+(options[3]??7))%8)
+}
+function baseLocation(map,slot){
+ if(map===3)return xy(positions[slot])
+ let [x,y]=bases[slot]
+ if(slot===4&&map===1)x=1780
+ return {x,y}
+}
+function assignBase(player,slot){
+ const map=settings[2],slots=baseSlots(settings).slice(),other=slots.indexOf(slot)
+ if(other<0||player>settings[1])return
+ slots[other]=slots[player];slots[player]=slot
+ settings[8]={...settings[8],[map]:slots}
+ if(map===3)settings[3]=slots[0]
+}
+function basePicker(a,b,size,y){
+ const map=settings[2],slots=baseSlots(settings),count=settings[1]+1
+ const paint=localColors.slice(),chosen=paint.splice(settings[4]||0,1)[0]
+ paint.unshift(chosen)
+ if(placing>=count)placing=0
+ const who=f=>f?'AI '+f:'Siz'
+ const width=size/count
+ let tip=who(placing)+' uchun xaritadan baza tanlang'
+ for(let i=0;i<slots.length;i++){
+  const point=baseLocation(map,i),owner=slots.indexOf(i),used=owner<count
+  const x=a+size*point.x/MW,v=b+(map===3?0:70)+size*point.y/MW
+  const hover=hit(x-23,v-23,46,46)
+  if(hover&&used&&owner!==placing)tip=who(placing)+' va '+who(owner)+' joyini almashtirish'
+  buttons.push({x:x-23,y:v-23,w:46,h:46,fn:()=>assignBase(placing,i)})
+  oval(x+1,v+3,24,24,'#0008')
+  oval(x,v,21,21,used?paint[owner]:'#101c24')
+  ring(x,v,22,22,hover||owner===placing?gold:used?white:'#d5c7aa',owner===placing?4:2)
+  if(owner===placing)ring(x,v,27,27,'#172029',2)
+  txt(used?who(owner):i+1,x,v+1,used?14:16,used&&[3,4,6,7].includes(localColors.indexOf(paint[owner]))?'#0c1720':white,'center')
+ }
+ txt(tip,a+size/2,y+66,14,mint,'center')
+ for(let f=0;f<count;f++){
+  const x=a+f*width
+  label(x,y+546,width-4,35,who(f),()=>placing=f,placing===f,placing===f?gold:white)
+  rect(x+2,y+548,4,31,paint[f])
+ }
+}
 function setupPanel(){
  let x=W/2-526,y=H/2-298,r=x+535
  rect(x,y,1052,596,'#101b22','#5d7278');rect(x,y,1052,4,gold)
@@ -1642,20 +1688,12 @@ function setupPanel(){
  txt('DESERT',x+64,y+41,25,gold);txt('COMMAND',x+171,y+41,25)
  txt(three?'3D  /  WEBGL':'2D  /  CANVAS',x+340,y+42,15,mint);txt('JANG SOZLAMALARI',r,y+42,15,gold)
  label(r+278,y+18,202,37,'3D ARSENAL   →',showArsenal,false,mint)
- let size=462,a=x+31,b=y+76,square=settings[2]===3
+ let size=454,a=x+35,b=y+83,square=settings[2]===3
  rect(a-4,b-4,size+8,size+8,'#091116','#62757a')
  if(square){
  c.drawImage(preview,a,b,size,size)
  for(let [u,v] of cashSites){txt('$',a+u*size/300+2,b+v*size/297+2,25,'#293723','center');txt('$',a+u*size/300,b+v*size/297,25,'#a3ff6b','center')}
  for(let [u,v] of flags){txt('★',a+u*size/300+1,b+v*size/297+2,22,'#342718','center');txt('★',a+u*size/300,b+v*size/297,22,'#fff27b','center')}
- positions.forEach(([u,v],i)=>{
- let xx=a+u*size/300,yy=b+v*size/297,on=i===settings[3]
- buttons.push({x:xx-22,y:yy-22,w:44,h:44,fn:()=>settings[3]=i})
- oval(xx+2,yy+3,24,24,'#0007');oval(xx,yy,22,22,on?localColors[settings[4]||0]:'#0b0f12')
- ring(xx,yy,22,22,on?white:hit(xx-22,yy-22,44,44)?gold:'#d5c7aa',3)
- txt(on?'★':i+1,xx,yy+1,on?22:15,on?white:'#dcd9ce','center')
- })
- txt(three?'Q / E   Aylantirish     R / T   Egish     G‘ildirak   Masshtab':'Boshlash uchun bazangizni tanlang',a+size/2,y+563,15,white,'center')
  }else{
  let id=settings[2]
  if(!thumbnails[id]){
@@ -1665,13 +1703,13 @@ function setupPanel(){
  }
  c.drawImage(thumbnails[id],a,b+70,size,size*.7)
  txt(maps[settings[2]],a+size/2,b+35,21,white,'center')
- txt('Baza  •  Shimoli-g‘arb',a+size/2,b+426,15,mint,'center')
  }
+ basePicker(a,b,size,y)
  txt('Xarita',r,y+87,15,grey)
  maps.forEach((v,i)=>label(r+i%2*244,y+105+Math.floor(i/2)*49,235,42,v,()=>{settings[2]=i;if(i!==3)settings[1]=Math.min(4,settings[1])},settings[2]===i,settings[2]===i?gold:white))
  txt('Qiyinlik',r,y+226,15,grey)
  levels.forEach((v,i)=>label(r+i*122,y+245,114,41,v,()=>settings[0]=i,settings[0]===i))
- txt('Raqiblar soni',r,y+314,15,grey)
+ txt('AI soni',r,y+314,15,grey)
  let n=square?7:4
  for(let i=0;i<n;i++)label(r+i*488/n,y+333,488/n-8,41,String(i+1),()=>settings[1]=i+1,settings[1]===i+1)
  label(r,y+390,480,39,armies[settings[5]||0]+'   /   '+shadeNames[settings[4]||0]+'    •    Armiya va jamoa →',equipment,false,mint)
