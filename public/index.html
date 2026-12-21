@@ -237,7 +237,7 @@ cost.push(0,0,1800,600,950,1200,950,150)
 dur.push(0,0,11,6,8,12,10,3)
 rad.push(0,0,84,60,44,26,24,11)
 const production={0:[1],2:[4],3:[5,6],9:[12,13],10:[14]},combat=u=>[5,6,12,13,14,23,24,25,26,27].includes(u.t)
-const weapons={0:[205,51,1.42],5:[218,76,1.42],6:[342,137,2.45],11:[365,280,1.1],12:[286,148,1.85],13:[245,76,.96],14:[158,19,.52]}
+const weapons={0:[205,51,1.42],5:[218,76,1.42],6:[342,137,2.45],11:[365,280,1.1],12:[398,185,1.5,108],13:[245,76,.96],14:[158,19,.52]}
 function model(t,f=0,a=0,bank=0,unit={}){
  const blue=colors[f]||colors[0],dark=f?'#8b241d':'#13467b',steel='#424646',ink='#222a2b',sand='#d1b583'
  function box(x,y,w,h,d,k=sand){
@@ -446,7 +446,7 @@ function canHit(u,b){if(u.t===24)return b.air
  return true}
 function angleDelta(a){return Math.atan2(sin(a),cos(a))}
 function fly(u,foes,dt){
- const speed=225,turn=2.05
+ const speed=225,turn=2.05,[reach,damage,delay,minimum]=weapons[u.t]
  u.orbit??={x:u.x,y:u.y}
  let post=u.guard?.post||u.orbit
  let center={x:clamp(post.x,190,MW-190),y:clamp(post.y,190,MH-190)}
@@ -466,10 +466,10 @@ function fly(u,foes,dt){
  let d=D(u,b)
  wanted=Math.atan2(b.y-u.y,b.x-u.x)
  let error=Math.abs(angleDelta(wanted-u.a))
- if(d<=398&&d>108&&error<.18&&u.reload<=0){
+ if(d<=reach&&d>minimum&&error<.18&&u.reload<=0){
  let life=d/690
- events.push({type:'shot',source:{id:u.id,x:u.x,y:u.y,t:u.t,base:u.base,air:u.air},from:altitude(u)+(u.base?44:16),x:u.x,y:u.y,p:{x:b.x,y:b.y},lock:b,air:b.air,life,total:life,r:65,d:185,f:u.f,missile:true})
- u.fuel--;sound(1);u.reload=1.5;u.pass={x:u.x,y:u.y,a:wanted}
+ events.push({type:'shot',source:{id:u.id,x:u.x,y:u.y,t:u.t,base:u.base,air:u.air},from:altitude(u)+(u.base?44:16),x:u.x,y:u.y,p:{x:b.x,y:b.y},lock:b,air:b.air,life,total:life,r:65,d:damage,f:u.f,missile:true})
+ u.fuel--;sound(1);u.reload=delay;u.pass={x:u.x,y:u.y,a:wanted}
  }else if(d<145&&error>.52||d<100){
  u.pass={x:u.x,y:u.y,a:u.a};wanted=u.a
  }
@@ -703,7 +703,11 @@ function scene(){
  refreshMask();c.drawImage(fog,0,0,MW,MH)
  let selected=sel[0]
  if(selected?.guard)zone(selected.guard.center,280,mint)
- if(selected?.t===11)zone(selected,weapons[11][0],gold)
+ if(selected&&weapons[selected.t]){
+  const [radius,,,min]=weapons[selected.t]
+  zone(selected,radius,gold)
+  if(min)zone(selected,min,'#f58967')
+ }
  for(let u of units)if(u.rally&&!u.f){
  if(sel.includes(u)){c.save();c.setLineDash([7,7]);line(gold,2,u.x,u.y,u.rally.x,u.rally.y);c.restore()}
  flag(u.rally)
@@ -833,6 +837,11 @@ function hud(){
  txt(sel.length>1?sel.length+' ta birlik':names[u.t],409,B+69,18)
  if(!u.queue.length)txt(u.h>0?Math.ceil(u.h)+' / '+hp[u.t]+' HP':'',409,B+99,14,grey)
  rect(409,B+116,161,7,'#34474b');rect(409,B+116,161*u.h/hp[u.t],7,mint)
+ if(!u.queue.length&&weapons[u.t]){
+ const [range,dmg,delay,min]=weapons[u.t]
+ txt('Masofa  '+(min?min+'–':'')+range,409,B+137,13,gold)
+ txt('Zarar  '+(u.t===22?dmg+' × askar':dmg)+'  /  '+delay+' s',409,B+154,13,white)
+ }
  if(u.queue.length)txt('Navbatda '+u.queue.length+'  •  '+Math.ceil(u.timer||dur[u.queue[0]])+' s',409,B+94,14,gold)
  }else txt('Texnikani tanlang',279,B+91,18)
  commands(u)
@@ -1997,7 +2006,11 @@ function overlay3D(){
  c.save();c.beginPath();c.rect(0,56,W,V);c.clip()
  let u=sel[0]
  if(u?.guard)circle3(u.guard.center,280,mint)
- if(u?.t===11)circle3(u,365,gold)
+ if(u&&weapons[u.t]){
+  const [radius,,,min]=weapons[u.t]
+  circle3(u,radius,gold)
+  if(min)circle3(u,min,'#f58967')
+ }
  for(let p of posts)if(visible(p)){
  let a=project(p.x,p.y,65)
  txt('★',a.x,a.y,23,colors[p.owner]||gold,'center')
@@ -2563,9 +2576,48 @@ body{--top:110px}header{height:calc(var(--top) - 46px)}#tabs{display:flex;align-
 @media(max-height:560px){body{--top:81px}header{height:38px}#tabs{height:43px}#tabs button{font-size:12px}}
 </style></head><body>
 <header><div class="logo"><svg width="40" height="32" viewBox="0 0 40 32" fill="#ff632d"><path d="M0 6h15l5 7 5-7h15l-5 6h-8L20 23l-7-11H5zm6 9h6l8 12 8-12h6L20 32z"/></svg><strong>DESERT COMMAND</strong><small>3D arsenal</small></div><div class="controls"><button id="back" style="width:auto">← O‘yin</button><span>3D sinov</span><button id="audioBtn" aria-label="Ovoz" title="Ovoz"></button><button id="full" aria-label="To‘liq ekran" title="To‘liq ekran"></button></div></header>
-<div id="tabs"></div><main><canvas id="screen"></canvas><section><div class="tag mono" id="tag"></div><h1></h1><h2></h2><p></p></section>
+<div id="tabs"></div><style>
+#summary{max-width:230px;margin-top:15px;border-top:1px solid #9ca8a7;font-size:13px}
+#summary div,#stats div,#meters>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}
+#summary div{border-bottom:1px solid #b8c0bc}
+#summary b{text-align:right}
+#inspect{background:#253541;color:white;padding:11px 16px;border-radius:6px}
+.flying #summary,.flying #inspect{display:none}
+#sheet{width:min(720px,95vw);max-height:91dvh;border:none;color:#e9f2f3;border-radius:14px;padding:24px;background:#14212a}
+#sheet::backdrop{background:#071016ac;backdrop-filter:blur(5px)}
+#sheet h3{margin:0 36px 18px 0;font-size:24px}
+#sheet h4{margin:17px 0 10px;color:#ff9d67;font-size:15px}
+#sheetClose{position:absolute;top:13px;right:13px;font-size:24px}
+#sheet label{display:block;margin:12px 0}
+#sheet select,#sheet input{display:block;width:100%;margin-top:6px;accent-color:#ff763a}
+#sheet select{background:#263b48;color:white;padding:10px;border-radius:5px;border:1px solid #59707d;font:inherit}
+#stats{min-width:244px;flex:1}
+#stats div{border-bottom:1px solid #ffffff1c;font-size:13px;color:#b6cad5}
+#stats b{color:white;text-align:right}
+#tuning{flex:1;min-width:240px;background:#1d303c;padding:2px 16px 14px;border-radius:8px;align-self:start}
+#tuning p,#sheet small{color:#c1d6df;text-transform:none;letter-spacing:0;font:13px/1.5 Arial;display:block}
+#testNow{background:#ff7039;border-radius:5px;color:#12181e;padding:13px;margin-bottom:12px;width:100%}
+#prediction{color:#79e6be;margin:12px 0;line-height:1.4;font-weight:bold}
+#prediction.blocked{color:#ffc65b}
+#sheet sectionx{display:flex;gap:24px;flex-wrap:wrap}
+#meter{position:absolute;top:6%;right:var(--pad);min-width:215px;border-radius:7px;background:#101f29e8;color:white;padding:12px;font:13px monospace}
+#hpBar{accent-color:#69e6b3;margin:8px 0;height:9px}
+#hitText{color:#ffd3a4}
+@media(max-height:835px){#hint{display:none}section p{display:none}h2{margin-bottom:10px}#actions{gap:7px}#summary{margin-top:8px}}
+@media(max-height:715px),(max-width:760px){#summary{display:none}#actions{flex-direction:row}#inspect{font-size:12px}#meter{min-width:0;font:11px monospace;top:3%;padding:9px}#phase{min-width:0!important;font-size:10px}.flying .tag{display:none}.flying h1{font-size:17px;margin:0}.flying section{top:3%;padding:8px}#sheet{padding:16px}}
+@media(max-width:520px){#actions{flex-direction:column}#tuning{order:-1}}
+</style>
+<dialog id="sheet"><button id="sheetClose" aria-label="Yopish">×</button><h3 id="detailsTitle"></h3><sectionx><div id="stats"></div>
+<div id="tuning"><h4>Nishonni sozlash</h4>
+<label>Nishon<select id="targetType"></select></label>
+<label>Zarba tomoni<select id="side"><option value="0">Old</option><option value="1">Yon</option><option value="2">Orqa</option></select></label>
+<div id="meters"><div>Masofa <b id="distanceVal"></b></div><input type="range" aria-label="Masofa" id="distance" min="0" max="900" step="1"></div>
+<div id="prediction"></div><button id="testNow">▶ Sinovni boshlash</button>
+<p>Masofa o‘yin birliklarida. Sahna shartli masshtabda. Zirh zararni foizda kamaytiradi, manfiy qiymat esa oshiradi. Yaqin portlash qisman zarar beradi.</p></div></sectionx>
+<small style="margin-top:15px">Arsenal sinovi · Bu yerda texnologiya, tajriba va armiya bonuslari qo‘llanmaydi. Ayrim modellar faqat sinovda mavjud.</small></dialog>
+<main><div id="meter" hidden><b id="victim"></b><progress id="hpBar" max="1"></progress><div id="hitText"></div></div><canvas id="screen"></canvas><section><div class="tag mono" id="tag"></div><h1></h1><h2></h2><p></p><div id="summary"></div></section>
 <div class="buttons"><button title="Tepadan" aria-label="Tepadan" id="topBtn"></button><button id="reset" title="Asl ko‘rinish" aria-label="Asl ko‘rinish"></button><button id="plus" title="Yaqinlashtirish" aria-label="Yaqinlashtirish"></button><button id="minus" title="Uzoqlashtirish" aria-label="Uzoqlashtirish"></button></div>
-<div id="actions"><button id="play"></button><div id="hint">Aylantirish uchun modelni torting</div></div><div hidden id="phase" class="mono"><span></span><progress max="1"></progress></div></main>
+<div id="actions"><button id="inspect">Ko‘rsatkichlar</button><button id="play"></button><div id="hint">Aylantirish uchun modelni torting</div></div><div hidden id="phase" class="mono"><span></span><progress max="1"></progress></div></main>
 <footer><button class="arrow" id="prev" aria-label="Oldingi"></button><nav aria-label="Modellar"></nav><button class="arrow" id="next" aria-label="Keyingi"></button></footer>
 <script>/*The MIT License
 
@@ -3304,6 +3356,201 @@ if(i===4){
 }
 register(6,vessels,boat);
 
+// HP, frontal protection %, speed, sight, cost, build seconds, weapon,
+// minimum and maximum range, damage, interval, accuracy %, radius, ammo, rounds in test.
+const profiles=[
+ [470,9,270,540,2100,16,'aa',80,450,120,.32,94,22,6,6],
+ [1050,16,120,550,4000,33,'shell',100,480,85,1.05,88,58,42,14],
+ [390,7,211,515,1950,17,'bomb',60,380,450,.46,95,82,2,2],
+ [520,11,306,590,3400,24,'aa',95,520,165,.32,96,28,4,4],
+ [780,14,242,790,5750,37,'guided',170,750,280,.37,92,68,4,4],
+ [610,17,155,440,2300,22,'guided',30,350,95,.42,88,43,8,8],
+ [420,8,236,510,1500,14,'guided',55,365,155,.41,91,47,4,4],
+ [460,10,249,500,1650,15,'guided',65,410,130,.45,89,55,4,4],
+ [335,6,194,465,1350,18,'bomb',60,340,650,4,94,70,1,1],
+ [350,4,315,565,2000,16,'aa',48,385,225,8.2,90,26,2,2],
+ [285,5,180,615,1450,15,'bomb',80,430,490,3,93,55,1,1],
+ [440,10,355,500,2500,21,'bomb',100,420,1200,6,97,110,1,1],
+ [510,12,365,525,4500,32,'bomb',100,420,1200,7,98,150,1,1],
+ [375,7,189,620,1700,13,'guided',22,315,86,.75,90,38,6,4],
+ [870,18,127,410,1450,17,'cargo'],
+ [720,13,208,455,2100,20,'cargo'],
+ [145,0,64,362,150,3,'rifle',0,158,19,.52,87,0,24,7],
+ [125,0,64,362,280,5,'guided',0,245,112,1.85,89,62,24,2],
+ [95,0,64,362,320,6,'sniper',0,330,154,1.9,98,0,24,2],
+ [330,14,79,410,1250,18,'charge',0,36,950,5,100,74,2,1],
+ [125,0,64,362,400,5,'fix'],
+ [115,3,72,350,250,4,'heal'],
+ [350,12,146,426,760,7,'mg',0,192,26,.28,85,9,60,12],
+ [420,13,82,362,700,8,'aa',0,405,110,.65,96,62,24,6],
+ [275,9,122,360,570,6,'heal'],
+ [185,6,134,580,490,5,'scan'],
+ [320,11,73,375,1300,14,'guided',145,615,340,3.2,91,90,6,2],
+ [640,24,67,355,1150,12,'emp',0,205],
+ [370,7,82,362,500,6,'build'],
+ [1010,32,53,362,1250,13,'shell',0,244,145,1.8,93,32,24,2],
+ [650,22,95,420,980,10,'mg',12,261,45,.48,85,19,36,8],
+ [310,9,82,362,850,9,'guided',68,342,137,.42,84,62,12,6],
+ [310,8,82,362,1100,12,'shell',90,525,205,3.8,80,93,10,2],
+ [290,4,110,362,300,4,'supply'],
+ [1100,16,0,488,950,9,'aa',0,365,280,1.1,97,62,0,4],
+ [900,11,0,465,730,7,'aa',0,270,34,.21,81,16,0,16],
+ [970,12,0,485,1120,11,'aa',0,328,84,.37,99,0,0,9],
+ [1300,26,0,488,550,6,'mg',0,270,30,.65,88,32,0,6],
+ [890,10,0,475,1380,13,'emp',0,298],
+ [2400,17,0,488,0,0,'mg',0,205,51,1.42,87,32,0,3],
+ [1200,10,0,488,900,7,'stock'],
+ [1500,14,0,488,1500,10,'tank'],
+ [950,9,0,488,600,8,'squad'],
+ [1600,15,0,488,1800,11,'launch'],
+ [900,4,0,488,500,6,'energy'],
+ [650,6,0,850,750,7,'scan'],
+ [1050,12,0,488,900,8,'fix'],
+ [800,7,0,488,1500,10,'trade'],
+ [1300,12,0,488,1200,12,'research'],
+ [1650,18,0,488,3200,20,'signal'],
+ [850,5,0,990,1650,15,'signal'],
+ [1760,16,0,530,1950,16,'boat'],
+ [1140,8,0,425,990,9,'heal'],
+ [0,0,0,690,0,0,'scan'],
+ [0,0,0,0,0,0,'shell',0,0,92,.25,84,61,21,21],
+ [0,0,0,0,0,0,'bomb',0,0,135,.118,91,75,10,10],
+ [0,0,0,0,0,0,'drop'],
+ [0,0,0,0,0,0,'bomb',0,0,1220,0,100,235,1,1],
+ [0,0,0,0,0,0,'beam',0,0,135,.32,100,95,9,9],
+ [0,0,0,0,0,0,'emp',0,0,0,0,100,255],
+ [0,0,0,0,0,0,'bomb',0,0,390,.32,89,81,13,13],
+ [460,8,144,438,840,9,'naval',0,235,44,.33,87,22,44,11],
+ [1530,26,91,515,2600,22,'naval',40,468,250,1.66,91,79,22,3],
+ [1820,23,77,615,3200,26,'naval',95,588,170,.48,93,69,18,6],
+ [990,15,118,399,1450,13,'land'],
+ [3400,31,52,741,5900,42,'launch']
+];
+// Multipliers by target class. A zero means that weapon cannot lock that class.
+const classes=['Piyoda','Yengil texnika','Og‘ir zirh','Havo','Bino','Kema'];
+const powerVs={
+ rifle:[1,.45,.12,0,.22,0],sniper:[1,0,0,0,0,0],mg:[1.32,1,.38,0,.47,.28],
+ aa:[0,0,0,1,0,0],guided:[.45,1,1,0,.95,.82],shell:[.85,1.16,1,0,.92,.96],
+ bomb:[1,1,.94,0,1,1],charge:[.4,1,.8,0,1.3,0],beam:[1,1,1,0,1,1],
+ naval:[.6,.9,.75,0,.92,1]
+};
+const support={
+ cargo:'Yuk tashish',fix:'Ta’mirlash',heal:'Davolash',scan:'Razvedka',emp:'Elektronikani o‘chirish',
+ build:'Qurilish',supply:'Resurs tashish',stock:'Yuk qabul qilish',tank:'Texnika ishlab chiqarish',
+ squad:'Askar tayyorlash',launch:'Samolyot uchirish',energy:'Elektr ishlab chiqarish',trade:'Daromad',
+ research:'Tadqiqot',signal:'Aloqa',boat:'Kema ishlab chiqarish',drop:'Desant tushirish',land:'Texnika tushirish'
+};
+if(profiles.length!==fleet.length)throw Error('Arsenal jadvali mos emas');
+fleet.forEach((unit,i)=>{
+ const [hp,front,speed,sight,cost,build,kind,min=0,max=0,damage=0,gap=0,accuracy=0,radius=0,ammo=0,rounds=0]=profiles[i];
+ const cls=[3,0,[27,29,30].includes(i)?2:1,4,4,-1,5][unit.cat];
+ const protection=cls===2?[front,0,-front]:[front,Math.round(front*.65),Math.round(front*.34)];
+ const vs=powerVs[kind]?.slice();
+ if(i===17)vs.splice(0,6,0,1,1,1,.95,.82);
+ if(i===34)vs.splice(0,6,.5,1,1,1,.85,0);
+ if(i===37)vs[0]=1;
+ const cooldown=unit.cat===5?[55,90,65,125,300,300,300,300][unit.n]:0;
+ unit.stats={hp,protection,speed,sight,cost,build,kind,min,max,damage,gap,accuracy,radius,ammo,rounds,cls,vs,cooldown,extra:i===12?900:0};
+});
+const fmt=x=>+x.toFixed(3);
+function row(label,value){return '<div><span>'+label+'</span><b>'+value+'</b></div>'}
+function damageText(s){return !s.damage?'—':s.extra?s.damage+' + '+s.extra:s.damage+(s.rounds>1?' × '+s.rounds:'')}
+function rangeText(s){return s.cooldown?'Xarita':s.max?s.min+'–'+s.max:'—'}
+let plan=null;
+function details(){
+ const s=item.stats,combat=!!s.damage;
+ $('#detailsTitle').textContent=item.code+' · '+item.name;
+ let stats=s.cooldown?row('General darajasi',[1,2,3,4,5,5,5,5][item.n])+row('Qayta tayyor',s.cooldown+' s'):row('Jon',s.hp+' HP')+row('Narx',s.cost?'$'+s.cost:'Boshlang‘ich')+row('Tayyorlash',s.build+' s')+row('Zirh • old / yon / orqa',s.protection.join(' / ')+' %')+row('Harakat tezligi',s.speed||'Harakatsiz');
+ if(s.sight)stats+=row('Ko‘rish',s.sight);
+ if(combat){
+ stats+=row('Otish masofasi',rangeText(s))+row('Bitta zarba',s.damage+(s.extra?' + '+s.extra:''))+row('Sinovdagi o‘q soni',s.rounds)+row('Otish oralig‘i',s.gap?s.gap+' s':'Bir marta')+row('Aniqlik',s.accuracy+'%')+row('Portlash radiusi',s.radius||'Nuqtaviy')+row('O‘q-dori',s.ammo||'Cheksiz');
+ stats+='<h4>Nishonga qarab zarar</h4>'+classes.map((v,i)=>row(v,s.vs[i]?'× '+s.vs[i]:'Urolmaydi')).join('')
+ }else{
+ stats+=row('Vazifa',support[s.kind])+row('Zarar','Yetkazmaydi');
+ if(s.max)stats+=row('Ta’sir masofasi',s.max);
+ if(s.radius)stats+=row('Hudud radiusi',s.radius);
+ if(s.kind==='emp')stats+=row('Ta’sir davomiyligi',s.cooldown?'22 s':'4 s');
+ }
+ $('#stats').innerHTML=stats;
+ $('#tuning').hidden=!combat;
+ $('#summary').innerHTML=combat?row('Masofa',rangeText(s))+row('Zarar × o‘q',damageText(s))+row('Aniqlik',s.accuracy+'%'):row('Vazifa',support[s.kind])+row(s.hp?'Jon':'Qayta tayyor',s.hp?s.hp+' HP':s.cooldown+' s');
+ if(!combat)return;
+ const targets=$('#targetType');targets.replaceChildren();
+ fleet.forEach((u,j)=>{if(u.stats.hp&&s.vs[u.stats.cls])targets.add(new Option(u.code+' · '+u.name+' ('+u.stats.hp+' HP)',j))});
+ const preferred=s.kind==='aa'?0:s.kind==='naval'?61:['sniper','rifle','mg'].includes(s.kind)?16:s.kind==='charge'?42:s.damage>=1000?41:22;
+ targets.value=preferred;if(targets.selectedIndex<0)targets.selectedIndex=0;
+ $('#distance').value=s.max?Math.round((s.min+s.max)*.61):0;
+ $('#meters').hidden=!!s.cooldown;
+ $('#side').value=0;
+ preview()
+}
+function settingsForTest(){
+ const victim=fleet[+$('#targetType').value],s=item.stats,d=+$('#distance').value;
+ const facing=+$('#side').value;
+ const valid=!!s.vs?.[victim.stats.cls]&&(s.cooldown>0||d>=s.min&&d<=s.max);
+ return {victim,d,facing,valid,ratio:(s.vs?.[victim.stats.cls]||0)*(1-victim.stats.protection[facing]/100)}
+}
+function preview(){
+ const s=item.stats,{victim,d,valid,ratio}=settingsForTest();
+ $('#distanceVal').textContent=d;
+ $('#prediction').textContent=!valid?'Masofadan tashqarida · o‘t ochmaydi':victim.stats.hp+' HP  /  To‘g‘ri tegsa '+Math.round(s.damage*ratio)+(s.extra?' + '+Math.round(s.extra*ratio):'')+' zarar';
+ $('#prediction').classList.toggle('blocked',!valid);
+ $('#summary').lastElementChild.innerHTML='<span>Sinov nishoni</span><b>'+(valid?victim.code:'Masofa xato')+'</b>'
+}
+for(let id of ['targetType','distance','side'])$('#'+id).oninput=preview;
+$('#inspect').onclick=()=>$('#sheet').showModal();
+$('#sheetClose').onclick=()=>$('#sheet').close();
+$('#testNow').onclick=()=>{$('#sheet').close();mode(true)};
+function prepareTest(){
+ plan=null;$('#meter').hidden=true;
+ const s=item.stats;if(!s.damage)return;
+ const cfg=settingsForTest();
+ const model=actor(fleet.indexOf(cfg.victim),10);if(!item.cat)world.add(model);
+ plan={...cfg,model,shots:[],hits:[],deadAt:Infinity,hp:cfg.victim.stats.hp,remaining:cfg.victim.stats.hp};
+ $('#meter').hidden=false
+}
+function schedule(start,travel){
+ const s=item.stats,trial=plan;
+ if(!trial||!trial.valid)return [];
+ const count=Math.min(s.rounds,s.ammo||s.rounds);
+ let hp=trial.hp;
+ const sequence=[];
+ for(let j=0;j<count;j++){
+ const time=start+j*s.gap,hit=time+travel;
+ const miss=Math.random()*100>=s.accuracy;
+ const offset=miss?28+Math.random()*90:0;
+ const fraction=offset===0?1:Math.max(0,1-offset/(s.radius||1));
+ const shot={time,hit,offset,miss,damage:Math.round(s.damage*trial.ratio*fraction)};
+ sequence.push(shot)
+ }
+ const impacts=sequence.map(x=>({...x}));
+ if(s.extra)impacts.push({...sequence[0],hit:sequence[0].hit+.88,damage:Math.round(s.extra*trial.ratio*Math.max(0,1-sequence[0].offset/s.radius))});
+ for(let h of impacts.sort((a,b)=>a.hit-b.hit)){
+ if(h.time>=trial.deadAt)continue;
+ hp=Math.max(0,hp-h.damage);h.hp=hp;trial.hits.push(h);
+ if(!hp)trial.deadAt=Math.min(trial.deadAt,h.hit)
+ }
+ trial.shots=sequence.filter(x=>x.time<trial.deadAt||x.hit===trial.deadAt);return trial.shots
+}
+function healthAt(t){
+ if(!plan)return;
+ const h=plan.hits.filter(x=>x.hit<=t).at(-1),hp=h?.hp??plan.hp,used=plan.shots.filter(x=>x.time<=t).length;
+ plan.remaining=hp;
+ const text=!plan.valid?'Masofa mos emas':hp===0?'Nishon yo‘q qilindi':h?.miss?h.damage?'Yaqin zarba':'Tegmadi':h?'−'+h.damage+' HP':'Nishon';
+ $('#victim').textContent=plan.victim.code+'   '+hp+' / '+plan.hp+' HP';
+ $('#hpBar').value=hp/plan.hp;
+ $('#hitText').textContent=text+' · '+used+' ta o‘q';
+}
+function showOpponent(pos,t){
+ const g=plan.model,unit=plan.victim;
+ g.visible=t<plan.deadAt;
+ if(!g.visible)return;
+ const ratio=unit.cat===1?.29:.39;
+ g.scale.setScalar(unit.scale*ratio);
+ g.position.copy(pos);if(unit.stats.cls!==3)g.position.y=unit.base*ratio;
+ g.rotation.set(0,PI-plan.facing*half,0)
+}
+
 const canvas=$('#screen'),r=new T.WebGLRenderer({canvas,alpha:true,antialias:true}),scene=new T.Scene(),cam=new T.PerspectiveCamera(33,1,.12,560);
 const sun=new T.DirectionalLight(0xfff2d9,2.57),rim=new T.DirectionalLight(0xcbe4ff,1.64);
 rim.position.set(5,4,-6);scene.add(new T.HemisphereLight(0xf0f7ff,0xb5aaa3,1.83),sun,sun.target,rim);
@@ -3361,14 +3608,14 @@ function select(i){
  const card=cards[index],nav=$('nav'),l=card.offsetLeft-nav.offsetLeft;
  nav.scrollLeft=clamp(nav.scrollLeft,l+card.offsetWidth-nav.clientWidth,l);
  $('#tag').textContent=String((item.n??index)+1).padStart(2,'0')+' / '+fleet.filter(o=>o.cat===category).length+'  •  '+item.role;
- $('h1').textContent=item.code;$('h1').style.fontSize=item.code.length>7?'clamp(26px,4vw,64px)':'';$('h2').textContent=item.name;$('p').textContent=item.desc;mode(false)
+ $('h1').textContent=item.code;$('h1').style.fontSize=item.code.length>7?'clamp(26px,4vw,64px)':'';$('h2').textContent=item.name;$('main section p').textContent=item.desc;details();mode(false)
 }
 function mode(go){
- item.obj.visible=true;flying=go;studio.visible=!go;world.visible=go&&!item.cat;training.visible=go&&!!item.cat;seconds=0;reset();stopSound();clearRun();resetTraining();
+ item.obj.visible=true;flying=go;studio.visible=!go;world.visible=go&&!item.cat;training.visible=go&&!!item.cat;seconds=0;reset();stopSound();plan?.model.removeFromParent();clearRun();resetTraining();plan=null;$("#meter").hidden=true;
  document.body.classList.toggle('flying',go);$('#phase').hidden=!go;
  $('#play').innerHTML=go?'■ &nbsp; Angarga qaytish':item.cat?'▶ &nbsp; Sinab ko‘rish':'▶ &nbsp; Sinov parvozi';
  scene.background=new T.Color(go?0xd9c9ae:0xd8dcd9);scene.fog=go?new T.FogExp2(0xe9d7bd,.009):null;
- if(go){startSound();if(item.cat)beginTraining();else startRun()}else{item.obj.position.set(0,item.base+(item.cat?.05:.57),0);item.obj.rotation.set(0,0,0);sun.target.position.set(0,0,0);sun.position.set(-6,15,7);item.tilt.forEach(o=>o.rotation.x=0)}
+ if(go){prepareTest();startSound();if(item.cat)beginTraining();else startRun()}else{item.obj.position.set(0,item.base+(item.cat?.05:.57),0);item.obj.rotation.set(0,0,0);sun.target.position.set(0,0,0);sun.position.set(-6,15,7);item.tilt.forEach(o=>o.rotation.x=0)}
 }
 function gallery(){
  const compact=canvas.clientWidth<721,dist=zoom*Math.max(25.8,compact?27/cam.aspect:31/cam.aspect);
@@ -3383,7 +3630,7 @@ $('#plus').onclick=()=>magnify(.84);$('#minus').onclick=()=>magnify(1.19);
 canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};
 canvas.onlostpointercapture=()=>drag=null;canvas.onpointermove=e=>{if(drag){yaw-=(e.clientX-drag[0])*.008;el=T.MathUtils.clamp(el+.009*(e.clientY-drag[1]),.1,half-.001);drag=[e.clientX,e.clientY]}};
 canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(e.deltaY*.001))};
-window.onkeydown=e=>{if(e.key==='ArrowLeft')select(index-1);if(e.key==='ArrowRight')select(index+1);if(e.code==='Space'){e.preventDefault();if(!e.repeat)mode(!flying||seconds===total)}if(e.key==='Escape'){if(flying)mode(false);else if(parent!==window)$('#back').click()}};
+window.onkeydown=e=>{if($('#sheet').open)return;if(e.key==='ArrowLeft')select(index-1);if(e.key==='ArrowRight')select(index+1);if(e.code==='Space'){e.preventDefault();if(!e.repeat)mode(!flying||seconds===total)}if(e.key==='Escape'){if(flying)mode(false);else if(parent!==window)$('#back').click()}};
 
 const training=group(scene),field=group(training),sea=group(training),actors=group(training);
 const pool=new Map();
@@ -3422,7 +3669,7 @@ const pulse=mesh(training,new T.RingGeometry(.97,1,80),new T.MeshBasicMaterial({
 const boxLoad=Array.from({length:3},()=>{const g=group(training);crate(g,0,0,0,1.21);return g});
 const chutes=Array.from({length:3},()=>{const g=group(training);chute(g);g.scale.setScalar(.58);return g});
 const beamMat=basic(0xffca53),bolt=tube(training,beamMat,0,0,0,.077,1),puck=box(training,med,0,.51,4.41,.52,.95,.42);
-const shots2=Array.from({length:16},()=>{
+const shots2=Array.from({length:24},()=>{
  const g=group(training);missile(g,0,0,0,.77);const tracer=tube(training,fire,0,0,0,.052,1);
  return {g,tracer}
 });
@@ -3454,12 +3701,14 @@ function resetTraining(){
 const ids={tank:29,launch:0,boat:61,land:29,heal:16,fix:29,squad:16,drop:16,aa:10,laser:10,rapid:10};
 function beginTraining(){
  const {cat,type:k,rig:q}=item;
+ const travel=['burst','rapid','sniper'].includes(k)?.13:k==='cannon'?.39:['laser','orbital','charge','ballistic'].includes(k)?0:1.09;
+ const start=({charge:6.54,ballistic:6.1,rain:1.96,strafe:3.68,carpet:2.43})[k]??3.08;
+ schedule(start,travel);
  total=k==='rain'?11:9;sea.visible=cat===6;field.visible=!sea.visible;shore.visible=k==='land';
  scaleFactor=[0,.39,.56,.56,.69,.46,.73][cat];item.obj.scale.setScalar(item.scale*scaleFactor);
  ground=item.base*scaleFactor;
  if(q.gun)q.homeZ=q.gun.position.z;
- if(ids[k]!==undefined)for(let n=0;n<(['squad','drop'].includes(k)?3:1);n++)guests.push(actor(ids[k],n));
- if(cat===6&&['burst','cannon','salvo'].includes(k))guests.push(actor(61));
+ if(!plan&&ids[k]!==undefined)for(let n=0;n<(['squad','drop'].includes(k)?3:1);n++)guests.push(actor(ids[k],n));
 
  if(k==='scan')guests.push(actor(22));
  if(cat===5&&k==="drop")item.obj.visible=false;
@@ -3481,15 +3730,16 @@ function demo(t,last){
  const high=flyby?8:k==='orbital'?11:0;
  obj.position.set(0,ground+high+(seaMode?.089*Math.sin(t*2)-.27:0),z);
  obj.rotation.set(0,0,seaMode?.035*Math.sin(t*2):0);
- if(k==='ballistic'){obj.position.set(0,ground+16*smooth(t,1.12,3.34)-17*smooth(t,4.75,6.11),-4+10*smooth(t,2,5.98));obj.rotation.x=PI*smooth(t,2.8,5.6);obj.visible=t<6.1}
- const dest=new V(0,1.28,6),airborne=['aa','laser','rapid'].includes(k);
+ if(k==='ballistic'&&plan.valid){obj.position.set(0,ground+16*smooth(t,1.12,3.34)-17*smooth(t,4.75,6.11),-4+10*smooth(t,2,5.98));obj.rotation.x=PI*smooth(t,2.8,5.6);obj.visible=t<6.1}
+ const dest=new V(0,1.28,6),airborne=plan?.victim.stats.cls===3;
  if(airborne)dest.set(5*Math.sin(t*.74),5.6,6);
  if(side)dest.set(0,1.08,8);
  const passive=['scan','fix','heal','stock','trade','research','energy','build','supply','drop','tank','boat','squad','land','launch','signal'].includes(k);
- const rc=k==='charge'?6.54:k==='ballistic'?6.1:k==='rain'?8.05:k==='orbital'?6.95:k==='carpet'?7.36:6.32;
- const dead=!passive&&k!=='emp'&&t>=rc;
+ healthAt(t);if(plan)showOpponent(dest,t);
+ const rc=plan?.deadAt??Infinity,dead=t>=rc;
+ const firingNow=plan?.shots.length&&t>=plan.shots[0].time&&t<=Math.min(rc,plan.shots.at(-1).hit+.1);
  marker.visible=!passive||k==='scan'||k==='signal';marker.position.z=dest.z;
- dummy.visible=!passive&&!dead&&!airborne&&!side;
+ dummy.visible=!plan&&!passive&&!dead&&!airborne&&!side;
  if(k==='build'){dummy.visible=t>3;dummy.scale.y=work} else dummy.scale.y=1;
  dummy.rotation.y=k==='emp'?(t<3||t>7?t:3):0;
  oceanTex.offset.y=.04*t;
@@ -3513,21 +3763,19 @@ function demo(t,last){
  bolt.visible=false;
  if(k==='orbital'||k==='laser'){
  beamMat.color.setHex(k==='orbital'?0x95edff:0xed3934);
- if(t>=3&&t<rc){rod(bolt,source,dest);age=.11}
- if(last<3&&t>=3)effect();
+ if(firingNow){rod(bolt,source,dest);age=.11}
+ if(firingNow&&last<3.08)effect();
  }else if(k==='fix'||k==='heal'||k==='build'){
  if(t>=3&&t<7){beamMat.color.setHex(k==='heal'?0x73ff96:0xffdb55);rod(bolt,source,dest);age=.12}
  }
- const single=['sniper','rocket','arc','cannon'],firing=single.includes(k)||['salvo','burst','rapid','rain','aa','strafe','carpet'].includes(k);
- const count=single.includes(k)?1:({salvo:6,burst:10,aa:3,rapid:16,rain:13,strafe:9,carpet:9})[k]||0;
- const duration=['burst','rapid','sniper'].includes(k)?.13:k==='cannon'?.39:1.09;
  for(let j=0;j<shots2.length;j++){
- const {g,tracer}=shots2[j];g.visible=tracer.visible=false;if(!firing||j>=count)continue;
- const time=rc-duration-(count-1-j)*(k==='rain'?5:2.34)/Math.max(1,count-1),v=(t-time)/duration;
+ const {g,tracer}=shots2[j];g.visible=tracer.visible=false;
+ const shot=plan?.shots[j];if(!shot||shot.hit===shot.time)continue;
+ const {time,hit,offset}=shot,duration=hit-time,v=(t-time)/duration;
  const aim=dest.clone(),src=source.clone();
- if(k==='rain'){src.set(Math.sin(j)*6,19,4);aim.x=Math.sin(j)*2.61;aim.z+=Math.cos(j)*1.54}
- if(flyby){src.z=-21+time*5;aim.z=src.z+1.94}
- if(t>=time&&last<time)effect(k==='cannon'||k==='arc');
+ if(k==='rain'){src.set(Math.sin(j)*6,19,4);aim.x=Math.sin(j)*.61;aim.z+=Math.cos(j)*.54}
+ if(flyby){src.z=-21+time*5;aim.z=6+(j-(plan.shots.length-1)/2)*.31}
+ aim.x+=offset*.046;if(t>=time&&last<time)effect(k==='cannon'||k==='arc');
  if(v>=1&&t-time-duration<age){age=t-time-duration;where=aim}
  if(v<0||v>=1)continue;
  recoil=Math.max(recoil,Math.exp(-v*8));
@@ -3535,9 +3783,10 @@ function demo(t,last){
  g.visible=duration>1;g.position.copy(at(v));g.lookAt(at(v+.01));rod(tracer,at(Math.max(0,v-.21)),at(v))
  }
  if(q.gun)q.gun.position.z=q.homeZ-.32*recoil;
+ if(plan&&['ballistic','charge'].includes(k)&&t>=plan.shots[0]?.hit)age=t-plan.shots[0].hit;
  if(dead&&t-rc<=age+.001){age=t-rc;where=dest}
  if(!passive&&k!=='emp'&&last<rc&&t>=rc)effect(true);
- puck.visible=k==='charge'&&t>=3.2&&t<rc;
+ puck.visible=plan?.valid&&k==='charge'&&t>=3.2&&t<rc;
  const wave=['emp','scan','signal','energy','research','trade','heal'].includes(k);
  pulse.visible=wave&&t>2&&t<7.4;
  pulse.scale.setScalar(.23+(t%1.48)*7.88);pulse.position.set(0,.12,k==='heal'?6:z);pulse.material.opacity=1-t%1.48/1.48;
@@ -3565,7 +3814,7 @@ function demo(t,last){
  });
  if(voice)voice.gain.gain.value=(move?.012:.004)*(1-smooth(t,total-1,total));
  const action={fix:'Ta’mir',heal:'Davolash',build:'Qurilish',research:'Tadqiqot',energy:'Quvvat',trade:'Savdo',supply:'Yetkazish',scan:'Razvedka',stock:'Zaxira',drop:'Desant',land:'Tushirish',launch:'Uchish',squad:'Saflanish',tank:'Ishlab chiqarish',boat:'Suvga tushirish',signal:'Aloqa',emp:'Impuls'};
- $('#phase span').textContent=t>=total?'Sinov tugadi':t<2.8?'Tayyorgarlik':passive||k==='emp'?(action[k]||'Sinov')+' '+Math.floor(work*100)+'%':dead?'Nishon yo‘q qilindi':'Zarba';
+ $('#phase span').textContent=t>=total?'Sinov tugadi':t<2.8?'Tayyorgarlik':passive||k==='emp'?(action[k]||'Sinov')+' '+Math.floor(work*100)+'%':!plan.valid?'Masofa mos emas':dead?'Nishon yo‘q qilindi':'Zarba';
  $('#phase progress').value=t/total;
  const look=new V(0,k==='drop'?5*(1-work)+1.2:k==='orbital'?5.2:k==='ballistic'?9.7:flyby?5:2.17,k==='drop'?0:move?z*.58+2:0);
  const distance=zoom*Math.max(k==='ballistic'?54:flyby?38:30,37/cam.aspect);
@@ -3658,9 +3907,10 @@ function startRun(){
  const end=run.at(-1)[0],back=end+5;
  const home=item.vtol?[[back,31,h,-107],[back+3,0,h,-157],[back+5,0,h,-157],[back+8,0,y,-157]]:[[back,55,h,-105],[back+3,55,h,-176],[back+5,27,h*.75,-201],[back+7,0,h*.4,-175],[back+9,0,y,-134],[back+12,0,y,-101]];
  path=[...take,...run,...home];total=path.at(-1)[0]+2.5;
- const times={air:[8,8.55],intercept:[7.8,8.15,8.5],salvo:[7.3,7.75,8.2,8.65],double:[8.27,8.71],duel:[8.1,16.3],hover:[10,10.6,11.2,11.8,12.4,13],scout:[10.35,11.1],orbit:Array.from({length:14},(_,j)=>10.6+j*1.05),hunter:[6.6,7.1],strike:[8.2],alpha:[7.9],fast:[7.9],drone:[8.36],bomb:[8.4],cargo:[],tilt:[]};
- events=times[k].map((time,j)=>({time,hit:time+(orbit?.34:hover?.82:fast?1.5:k==='hunter'?2.65:k==='duel'&&j?1.05:1.34),...shots[j]}));
- attackEnd=events.at(-1)?.hit??14;target.visible=!air&&!transport;drop.visible=transport;drone.visible=air;cargo.visible=transport;
+ const first=({air:8,intercept:7.8,salvo:7.3,double:8.27,duel:8.1,hover:10,scout:10.35,orbit:10.6,hunter:6.6,strike:8.2,alpha:7.9,fast:7.9,drone:8.36,bomb:8.4})[k];
+ const travel=orbit?.34:hover?.82:fast?1.5:k==='hunter'?2.65:1.34;
+ events=schedule(first,travel).map((e,j)=>({...e,...shots[j]}));
+ attackEnd=events.at(-1)?.hit??(transport?14:10);target.visible=!air&&!transport;drop.visible=transport;drone.visible=air;cargo.visible=transport;
 }
 function pos(t){
  t=clamp(t,0,path.at(-1)[0]);let j=0;while(path[j+1][0]<t)j++;
@@ -3674,6 +3924,7 @@ function pos(t){
 }
 const aim=t=>air?new V(6*Math.sin(t*1.17),14+Math.cos(t)*2,(t-9.5)*3.7):new V(0,1.75,0);
 function effects(t,prev){
+ healthAt(t);
  let last=-1;
  events.forEach(({time,hit,part,streak},j)=>{
  const u=(t-time)/(hit-time),active=u>=0&&u<1;
@@ -3684,7 +3935,7 @@ function effects(t,prev){
  part.visible=active&&!orbit;streak.visible=active&&!isBomb;
  if(!active)return;
  const side=j%2?1:-1;
- const start=pos(time).add(new V(orbit?1.84:isBomb?side*.38:side*1.8,orbit?-.61:-.86,orbit?(j%3-1)*1.08:0).applyAxisAngle(new V(0,1,0),orbit?(time-10)*PI/8:0)),end=aim(hit);
+ const start=pos(time).add(new V(orbit?1.84:isBomb?side*.38:side*1.8,orbit?-.61:-.86,orbit?(j%3-1)*1.08:0).applyAxisAngle(new V(0,1,0),orbit?(time-10)*PI/8:0)),end=aim(hit);end.x+=events[j].offset*.055;
  const point=f=>{let v=start.clone().lerp(end,f);
  if(['bomb','alpha','fast','double','drone'].includes(item.type))v.y=start.y+(end.y-start.y)*f*f;
  return v};
@@ -3693,17 +3944,17 @@ function effects(t,prev){
  });
  const alpha=item.type==='alpha',delay=alpha?.88:0;
  drone.position.copy(aim(t));drone.rotation.z=.39*Math.cos(t*1.17);
- drone.visible=air&&t<attackEnd;target.visible=!air&&!transport&&t<attackEnd+delay;
+ drone.visible=target.visible=false;if(plan)showOpponent(aim(t),t)
  let age=last<0?20:t-events[last].hit;
  if(alpha&&age>=delay){age-=delay;if(prev<attackEnd+delay&&t>=attackEnd+delay)effect(true)}
  const size=(last===events.length-1?1:.5)*(alpha&&t>attackEnd+delay?1.66:1);
  for(let {o,a,v,h} of puff){
  o.visible=age<2.2;if(!o.visible)continue;
  const rad=v*size*4.4*(1-Math.exp(-6*age));
- o.position.copy(aim(events[last].hit)).add(new V(Math.sin(a)*rad,h*size*3+age*2,Math.cos(a)*rad));o.scale.setScalar(size*(3+h*4));
+ o.position.copy(aim(events[last].hit)).add(new V(events[last].offset*.055,0,0)).add(new V(Math.sin(a)*rad,h*size*3+age*2,Math.cos(a)*rad));o.scale.setScalar(size*(3+h*4));
  o.material.color.setHex(age<.18+h*.2?0xffe892:age<.39+v*.25?0xff6021:0x453f39);o.material.opacity=clamp(1.3-age*.6,0,1);
  }
- shock.visible=age<.95&&!air;shock.material.opacity=1-age;shock.scale.setScalar(1+age*13*size)
+ if(last>=0)shock.position.x=events[last].offset*.055;shock.visible=age<.95&&!air;shock.material.opacity=1-age;shock.scale.setScalar(1+age*13*size)
 }
 function run(t,prev){
  const posNow=pos(t),v=pos(t+.12).sub(pos(t-.12)),speed=v.length()/.24;
@@ -3735,14 +3986,14 @@ function run(t,prev){
  cargo.position.set(0,1+(tilt?15:1)*(1-smooth(t,release,release+(tilt?4:1))),0)
  }
  effects(t,prev);
- const phase=t<3?'Uchish':t>total-2.5?'Vazifa bajarildi':t>total-7?'Qo‘nish':t>attackEnd+1.4?'Bazaga qaytish':transport?t>=10?'Yuk yetkazish':'Yetkazish hududi':orbit&&t>=10?'Yon to‘plardan zarba':hover&&t>9?'Muallaq hujum':vapor.visible?'Supersonik':item.type==='alpha'&&t>=attackEnd&&t<attackEnd+.88?'Birinchi portlash':t>=attackEnd?'Nishon yo‘q qilindi':t>=events[0].time?air?'Havo jangi':'Zarba':'Yaqinlashuv';
+ const phase=t<3?'Uchish':t>total-2.5?'Sinov tugadi':t>total-7?'Qo‘nish':t>attackEnd+1.4?'Bazaga qaytish':transport?t>=10?'Yuk yetkazish':'Yetkazish hududi':orbit&&t>=10?'Yon to‘plardan zarba':hover&&t>9?'Muallaq hujum':vapor.visible?'Supersonik':plan.valid&&item.type==='alpha'&&t>=attackEnd&&t<attackEnd+.88?'Birinchi portlash':!plan.valid?'Masofa mos emas':t>=plan.deadAt?'Nishon yo‘q qilindi':t>=attackEnd?'Zarba tugadi':t>=events[0].time?air?'Havo jangi':'Zarba':'Yaqinlashuv';
  $('#phase span').textContent=phase;$('#phase progress').value=t/total;
  const focus=posNow.clone();
  let mix=0;
  if(orbit)mix=.44*(smooth(t,8,10)-smooth(t,25,27));
  else if(hover)mix=.41*(smooth(t,8.6,10)-smooth(t,13.5,15.5));
  else if(item.type==='tilt')mix=smooth(t,10,12)-smooth(t,14,16);
- else if(!transport)mix=smooth(t,attackEnd-1.17,attackEnd+.12)-smooth(t,attackEnd+1.21,attackEnd+2.67);
+ else if(!transport&&plan.valid)mix=smooth(t,attackEnd-1.17,attackEnd+.12)-smooth(t,attackEnd+1.21,attackEnd+2.67);
  focus.lerp(transport?cargo.position:aim(Math.min(t,attackEnd)),mix);
  let a=yaw+heading;
  if(orbit)a+=1.24*mix*2;

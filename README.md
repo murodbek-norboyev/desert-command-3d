@@ -85,3 +85,9 @@ Bosh menyudagi **3D ARSENAL** tugmasi yettita bo‘limni ochadi. Katalogda 16 ta
 - **← O‘yin** tugmasi asosiy menyuga qaytaradi.
 
 Sinovlar oldindan belgilangan sahnalardir. Ular yakka jang va multiplayerdagi ishlab chiqarish menyularini o‘zgartirmaydi. Arsenal uchun WebGL kerak. Three.js r160 va uning MIT litsenziyasi HTML ichida saqlanadi. Sahifa faqat arsenal ochilganda alohida freymda ishga tushadi.
+
+### Qurol ko‘rsatkichlari
+
+**Ko‘rsatkichlar** tugmasi 66 ta sinov profilini ochadi. Bevosita zarar yetkazuvchi 38 tasi uchun nishon, zarba tomoni va masofani tanlash mumkin. Sinovdagi masofa shartli o‘yin birliklarida o‘lchanadi. Kamera tasviri masofani masshtabda aks ettirmaydi. Maxsus zarbalar butun xarita bo‘ylab ishlaydi.
+
+Sinovda masofa va nishon turi tekshiriladi. Zarar qurol turi, aniqlik, portlash radiusi va zirhga bog‘liq. Ko‘rsatilgan o‘q soni bir namoyish uchun yuqori chegara. Jon tugasa keyingi otishlar to‘xtaydi. Asosiy jangda tanlangan qurolning bazaviy masofasi, zarari va otish oralig‘i HUDda ko‘rinadi. Jangdagi bonuslar va ishlab chiqarish ro‘yxatlari alohida saqlangan.
