@@ -2575,7 +2575,7 @@ body{--top:110px}header{height:calc(var(--top) - 46px)}#tabs{display:flex;align-
 @media(max-width:820px){body{--top:100px}#tabs button{font-size:13px}#tabs{gap:4px}.controls span{display:none}.logo small{display:none}.logo{gap:5px}.logo svg{width:25px}.logo strong{font-size:14px}#full{display:none}}
 @media(max-height:560px){body{--top:81px}header{height:38px}#tabs{height:43px}#tabs button{font-size:12px}}
 </style></head><body>
-<header><div class="logo"><svg width="40" height="32" viewBox="0 0 40 32" fill="#ff632d"><path d="M0 6h15l5 7 5-7h15l-5 6h-8L20 23l-7-11H5zm6 9h6l8 12 8-12h6L20 32z"/></svg><strong>DESERT COMMAND</strong><small>3D arsenal</small></div><div class="controls"><button id="back" style="width:auto">← O‘yin</button><span>3D sinov</span><button id="audioBtn" aria-label="Ovoz" title="Ovoz"></button><button id="full" aria-label="To‘liq ekran" title="To‘liq ekran"></button></div></header>
+<header><div class="logo"><svg width="40" height="32" viewBox="0 0 40 32" fill="#ff632d"><path d="M0 6h15l5 7 5-7h15l-5 6h-8L20 23l-7-11H5zm6 9h6l8 12 8-12h6L20 32z"/></svg><strong>DESERT COMMAND</strong><small>3D arsenal</small></div><button id="division" title="Armiyani tanlash"></button><div class="controls"><button id="back" style="width:auto">← O‘yin</button><button id="audioBtn" aria-label="Ovoz" title="Ovoz"></button><button id="full" aria-label="To‘liq ekran" title="To‘liq ekran"></button></div></header>
 <div id="tabs"></div><style>
 #summary{max-width:230px;margin-top:15px;border-top:1px solid #9ca8a7;font-size:13px}
 #summary div,#stats div,#meters>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}
@@ -2607,14 +2607,39 @@ body{--top:110px}header{height:calc(var(--top) - 46px)}#tabs{display:flex;align-
 @media(max-height:715px),(max-width:760px){#summary{display:none}#actions{flex-direction:row}#inspect{font-size:12px}#meter{min-width:0;font:11px monospace;top:3%;padding:9px}#phase{min-width:0!important;font-size:10px}.flying .tag{display:none}.flying h1{font-size:17px;margin:0}.flying section{top:3%;padding:8px}#sheet{padding:16px}}
 @media(max-width:520px){#actions{flex-direction:column}#tuning{order:-1}}
 </style>
-<dialog id="sheet"><button id="sheetClose" aria-label="Yopish">×</button><h3 id="detailsTitle"></h3><sectionx><div id="stats"></div>
+<dialog id="sheet"><button id="sheetClose" aria-label="Yopish">×</button><h3 id="detailsTitle"></h3><div id="affinity"></div><sectionx><div id="stats"></div>
 <div id="tuning"><h4>Nishonni sozlash</h4>
-<label>Nishon<select id="targetType"></select></label>
+<label>Nishon armiyasi<select id="enemyArmy"></select></label><label>Nishon<select id="targetType"></select></label>
 <label>Zarba tomoni<select id="side"><option value="0">Old</option><option value="1">Yon</option><option value="2">Orqa</option></select></label>
 <div id="meters"><div>Masofa <b id="distanceVal"></b></div><input type="range" aria-label="Masofa" id="distance" min="0" max="900" step="1"></div>
 <div id="prediction"></div><button id="testNow">▶ Sinovni boshlash</button>
 <p>Masofa o‘yin birliklarida. Sahna shartli masshtabda. Zirh zararni foizda kamaytiradi, manfiy qiymat esa oshiradi. Yaqin portlash qisman zarar beradi.</p></div></sectionx>
 <small style="margin-top:15px">Arsenal sinovi · Bu yerda texnologiya, tajriba va armiya bonuslari qo‘llanmaydi. Ayrim modellar faqat sinovda mavjud.</small></dialog>
+<style>
+#division{display:flex;align-items:center;gap:12px;background:#202e38;border:1px solid #56626a;padding:9px 15px;border-radius:6px;color:white;white-space:nowrap}
+#division:hover{border-color:var(--accent)}#division:before,.choice:before{content:"";width:10px;height:14px;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 73%,50% 100%,0 73%)}
+#division:after{content:"";width:6px;height:6px;border-right:2px solid #bbb;border-bottom:2px solid #bbb;transform:rotate(45deg);margin-top:-4px}
+#picker{width:min(1020px,95vw);background:#121d25;color:white;padding:24px;border:1px solid #42505c;border-radius:14px;max-height:93dvh}
+#picker::backdrop{background:#071017bf;backdrop-filter:blur(6px)}
+#picker h3{font-size:clamp(20px,2.3vw,30px);letter-spacing:-.8px;margin:0 0 8px}
+#picker p{display:block;max-width:none;color:#afbbc3;font-size:13px;margin-bottom:18px}
+#closePicker{position:absolute;right:18px;top:14px;font-size:24px}
+#rosters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+#rosters h4{border-top:1px solid #40515a;margin:0;padding:13px 3px;font-size:13px;text-transform:uppercase;letter-spacing:2px}
+.choice{width:100%;border:1px solid #33434f;border-radius:9px;background:#1b2a35;color:white;display:grid;grid-template-columns:14px 1fr;gap:6px 8px;padding:13px;margin-bottom:7px;text-align:left;min-height:94px}
+.choice:before{width:13px;height:16px}.choice:hover{background:#2c3d49}.choice b{font-size:16px}
+.choice span{grid-column:2;color:#b8c7d2;font-weight:400;line-height:1.32;font-size:13px}.choice[aria-pressed=true]{border-color:var(--accent);background:#2c3a43}
+.choice[aria-pressed=true] b{color:var(--accent)}
+#affinity{font-size:13px;color:#c8d8e5;line-height:1.4;margin-bottom:14px}
+#tabs .active{border-color:var(--accent)}.card.active{border-color:var(--accent)}
+#hold{display:flex;align-items:center;gap:7px;font-size:13px;color:#d5e0e4;margin-bottom:16px}#hold input{accent-color:var(--hot);width:16px;height:16px;margin:0}
+#picker footer{display:flex;height:auto;padding:8px 0 0;color:#abbac6;font-size:13px}
+@media(max-width:850px){#rosters{grid-template-columns:1fr}#rosters .choice{min-height:auto}#picker{padding:16px}#division{font-size:12px;gap:7px;padding:9px}.logo small{display:none}}
+@media(max-width:680px){.logo strong{display:none}#division{max-width:58vw;white-space:normal}header{gap:5px}.controls{gap:3px}#tabs button{padding-inline:6px}}
+@media(max-width:390px){.logo{display:none}#division{font-size:11px}#division:before{display:none}}
+#phase{pointer-events:none}
+</style>
+<dialog id="picker"><button id="closePicker" aria-label="Yopish">×</button><h3>Armiyani tanlang</h3><p>12 ta armiya • Har birida 7 bo‘lim va 66 ta sinov</p><label id="hold"><input type="checkbox" id="keepSlot"> Tanlangan modelning boshqa armiyadagi muqobilini ko‘rsatish</label><div id="rosters"></div><footer>Arsenal tanlovi asosiy jang sozlamalariga ta’sir qilmaydi.</footer></dialog>
 <main><div id="meter" hidden><b id="victim"></b><progress id="hpBar" max="1"></progress><div id="hitText"></div></div><canvas id="screen"></canvas><section><div class="tag mono" id="tag"></div><h1></h1><h2></h2><p></p><div id="summary"></div></section>
 <div class="buttons"><button title="Tepadan" aria-label="Tepadan" id="topBtn"></button><button id="reset" title="Asl ko‘rinish" aria-label="Asl ko‘rinish"></button><button id="plus" title="Yaqinlashtirish" aria-label="Yaqinlashtirish"></button><button id="minus" title="Uzoqlashtirish" aria-label="Uzoqlashtirish"></button></div>
 <div id="actions"><button id="inspect">Ko‘rsatkichlar</button><button id="play"></button><div id="hint">Aylantirish uchun modelni torting</div></div><div hidden id="phase" class="mono"><span></span><progress max="1"></progress></div></main>
@@ -3459,7 +3484,8 @@ function rangeText(s){return s.cooldown?'Xarita':s.max?s.min+'–'+s.max:'—'}
 let plan=null;
 function details(){
  const s=item.stats,combat=!!s.damage;
- $('#detailsTitle').textContent=item.code+' · '+item.name;
+ $('#affinity').textContent=divisions[armyId].desc;
+ $('#detailsTitle').textContent=divisions[armyId].title+' · '+item.code+' · '+item.name;
  let stats=s.cooldown?row('General darajasi',[1,2,3,4,5,5,5,5][item.n])+row('Qayta tayyor',s.cooldown+' s'):row('Jon',s.hp+' HP')+row('Narx',s.cost?'$'+s.cost:'Boshlang‘ich')+row('Tayyorlash',s.build+' s')+row('Zirh • old / yon / orqa',s.protection.join(' / ')+' %')+row('Harakat tezligi',s.speed||'Harakatsiz');
  if(s.sight)stats+=row('Ko‘rish',s.sight);
  if(combat){
@@ -3471,12 +3497,18 @@ function details(){
  if(s.radius)stats+=row('Hudud radiusi',s.radius);
  if(s.kind==='emp')stats+=row('Ta’sir davomiyligi',s.cooldown?'22 s':'4 s');
  }
+ if(s.cooldown&&armyId===3)stats+=row('Tayyorgarlik','−28% vaqt');
+ if(s.dot)stats+=row('Davomli zarar','3 × 16%');
+ if(s.evade)stats+=row('Yashirinish','−14% aniqlik');
+ if(s.ambush)stats+=row('Birinchi zarba','+35%');
+ if(s.twin)stats+=row('To‘p','Juft stvol');
+ if(s.laser)stats+=row('Qurol','Lazer');
  $('#stats').innerHTML=stats;
  $('#tuning').hidden=!combat;
  $('#summary').innerHTML=combat?row('Masofa',rangeText(s))+row('Zarar × o‘q',damageText(s))+row('Aniqlik',s.accuracy+'%'):row('Vazifa',support[s.kind])+row(s.hp?'Jon':'Qayta tayyor',s.hp?s.hp+' HP':s.cooldown+' s');
  if(!combat)return;
  const targets=$('#targetType');targets.replaceChildren();
- fleet.forEach((u,j)=>{if(u.stats.hp&&s.vs[u.stats.cls])targets.add(new Option(u.code+' · '+u.name+' ('+u.stats.hp+' HP)',j))});
+ allRosters[enemyId].forEach((u,j)=>{if(u.stats.hp&&s.vs[u.stats.cls])targets.add(new Option(u.code+' · '+u.name+' ('+u.stats.hp+' HP)',j))});
  const preferred=s.kind==='aa'?0:s.kind==='naval'?61:['sniper','rifle','mg'].includes(s.kind)?16:s.kind==='charge'?42:s.damage>=1000?41:22;
  targets.value=preferred;if(targets.selectedIndex<0)targets.selectedIndex=0;
  $('#distance').value=s.max?Math.round((s.min+s.max)*.61):0;
@@ -3485,7 +3517,7 @@ function details(){
  preview()
 }
 function settingsForTest(){
- const victim=fleet[+$('#targetType').value],s=item.stats,d=+$('#distance').value;
+ const victim=allRosters[enemyId][+$('#targetType').value],s=item.stats,d=+$('#distance').value;
  const facing=+$('#side').value;
  const valid=!!s.vs?.[victim.stats.cls]&&(s.cooldown>0||d>=s.min&&d<=s.max);
  return {victim,d,facing,valid,ratio:(s.vs?.[victim.stats.cls]||0)*(1-victim.stats.protection[facing]/100)}
@@ -3493,7 +3525,7 @@ function settingsForTest(){
 function preview(){
  const s=item.stats,{victim,d,valid,ratio}=settingsForTest();
  $('#distanceVal').textContent=d;
- $('#prediction').textContent=!valid?'Masofadan tashqarida · o‘t ochmaydi':victim.stats.hp+' HP  /  To‘g‘ri tegsa '+Math.round(s.damage*ratio)+(s.extra?' + '+Math.round(s.extra*ratio):'')+' zarar';
+ $('#prediction').textContent=!valid?'Masofadan tashqarida · o‘t ochmaydi':victim.stats.hp+' HP  /  To‘g‘ri tegsa '+Math.round(s.damage*ratio*(s.ambush?1.35:1))+(s.extra?' + '+Math.round(s.extra*ratio):'')+' zarar'+(s.dot?' + 3 ta davomli zarba':'')+' · '+effectiveAccuracy(s,victim)+'%';
  $('#prediction').classList.toggle('blocked',!valid);
  $('#summary').lastElementChild.innerHTML='<span>Sinov nishoni</span><b>'+(valid?victim.code:'Masofa xato')+'</b>'
 }
@@ -3505,10 +3537,11 @@ function prepareTest(){
  plan=null;$('#meter').hidden=true;
  const s=item.stats;if(!s.damage)return;
  const cfg=settingsForTest();
- const model=actor(fleet.indexOf(cfg.victim),10);if(!item.cat)world.add(model);
+ const model=actor(cfg.victim.id,10,enemyId);if(!item.cat)world.add(model);
  plan={...cfg,model,shots:[],hits:[],deadAt:Infinity,hp:cfg.victim.stats.hp,remaining:cfg.victim.stats.hp};
  $('#meter').hidden=false
 }
+function effectiveAccuracy(s,victim){return s.laser?100:Math.max(0,s.accuracy-(victim.stats.evade||0))}
 function schedule(start,travel){
  const s=item.stats,trial=plan;
  if(!trial||!trial.valid)return [];
@@ -3517,16 +3550,19 @@ function schedule(start,travel){
  const sequence=[];
  for(let j=0;j<count;j++){
  const time=start+j*s.gap,hit=time+travel;
- const miss=Math.random()*100>=s.accuracy;
+ const miss=Math.random()*100>=effectiveAccuracy(s,trial.victim);
  const offset=miss?28+Math.random()*90:0;
  const fraction=offset===0?1:Math.max(0,1-offset/(s.radius||1));
- const shot={time,hit,offset,miss,damage:Math.round(s.damage*trial.ratio*fraction)};
+ const shot={time,hit,offset,miss,damage:Math.round(s.damage*trial.ratio*fraction*(s.ambush&&j===0?1.35:1))};
  sequence.push(shot)
  }
  const impacts=sequence.map(x=>({...x}));
+ if(s.dot)for(let shot of sequence)if(shot.damage)for(let j=1;j<=3;j++){
+  impacts.push({...shot,hit:shot.hit+.45*j,damage:Math.max(1,Math.round(shot.damage*.16)),tick:true})
+ }
  if(s.extra)impacts.push({...sequence[0],hit:sequence[0].hit+.88,damage:Math.round(s.extra*trial.ratio*Math.max(0,1-sequence[0].offset/s.radius))});
  for(let h of impacts.sort((a,b)=>a.hit-b.hit)){
- if(h.time>=trial.deadAt)continue;
+ if(h.time>=trial.deadAt||!hp)continue;
  hp=Math.max(0,hp-h.damage);h.hp=hp;trial.hits.push(h);
  if(!hp)trial.deadAt=Math.min(trial.deadAt,h.hit)
  }
@@ -3537,7 +3573,7 @@ function healthAt(t){
  const h=plan.hits.filter(x=>x.hit<=t).at(-1),hp=h?.hp??plan.hp,used=plan.shots.filter(x=>x.time<=t).length;
  plan.remaining=hp;
  const text=!plan.valid?'Masofa mos emas':hp===0?'Nishon yo‘q qilindi':h?.miss?h.damage?'Yaqin zarba':'Tegmadi':h?'−'+h.damage+' HP':'Nishon';
- $('#victim').textContent=plan.victim.code+'   '+hp+' / '+plan.hp+' HP';
+ $('#victim').textContent=divisions[enemyId].name+' · '+plan.victim.code+'   '+hp+' / '+plan.hp+' HP';
  $('#hpBar').value=hp/plan.hp;
  $('#hitText').textContent=text+' · '+used+' ta o‘q';
 }
@@ -3549,6 +3585,333 @@ function showOpponent(pos,t){
  g.scale.setScalar(unit.scale*ratio);
  g.position.copy(pos);if(unit.stats.cls!==3)g.position.y=unit.base*ratio;
  g.rotation.set(0,PI-plan.facing*half,0)
+}
+
+// Desert Command rosters. A slot describes a battlefield role, not a shared name.
+const divisions=[
+ ['USA','Air Force','Havo ustunligi','Tezkor qiruvchilar va ikki bosqichli havo zarbasi.',0x75889a,0xff6934,0],
+ ['USA','Standard','Muvozanat','Ta’minot va ishlab chiqarish xarajati past. Universal zirhli bo‘linmalar.',0xb49c71,0x458cff,22],
+ ['USA','Laser','Energiya qurollari','Nurli qurollar aniq tegadi. Kuchli optika qimmat turadi.',0x8297a7,0x13deff,29],
+ ['USA','Superweapon','Strategik zarba','Maxsus zarbalar tezroq tayyor bo‘ladi. Mudofaa inshootlari mustahkam.',0x6d7899,0xcfa1ff,34],
+ ['China','Standard','Og‘ir sanoat','Mustahkam zirh va arzon ishlab chiqarish. Aviatsiya sekinroq.',0x818250,0xff4e33,0],
+ ['China','Tank','Zirhli zarba','Tanklarning old zirhi kuchli. Og‘ir mashinalar sekinroq yuradi.',0x536348,0xffad26,29],
+ ['China','Infantry','Piyoda qo‘shini','Piyodalar ko‘proq jon va tezkor qurolga ega. Texnika qimmatroq.',0x728067,0xf5d552,16],
+ ['China','Nuclear','Yirik portlash','Og‘ir qurollarning portlash hududi keng. Qayta o‘qlash uzoqroq.',0x59615a,0xfce332,32],
+ ['GLA','Standard','Harakatchan guruh','Tez yig‘iladigan arzon texnika. Ochiq to‘qnashuvda zirhi zaifroq.',0xb18559,0x24cba1,22],
+ ['GLA','Toxin','Davomli zarar','Maxsus o‘qlar zarardan keyin yana uch marta HP kamaytiradi.',0x64734d,0xaff946,27],
+ ['GLA','Stealth','Yashirin harakat','Kam ko‘rinadigan bo‘linmalarni urish qiyinroq. Birinchi zarba kuchli.',0x394957,0x75ceff,18],
+ ['GLA','Demolition','Portlatish','Zaryadlar va raketalar yuqori zarar beradi. O‘q zaxirasi cheklangan.',0x866048,0xff6026,31]
+].map(([side,name,role,desc,body,accent,hero],id)=>({id,side,name,role,desc,body,accent,hero,title:side+' '+name,hex:'#'+accent.toString(16).padStart(6,'0')}));
+const sourceRoster=fleet.slice();
+const namesBySide=[
+ null,
+ ['J-20 Jangchi|Y-9 Yon to‘plar|Q-17 Qora qanot|J-16 Tutuvchi|H-20 Uzoq zarba|Z-10 Jangovar vertolyot|J-10 Qirg‘iy|JH-7 Zarba guruhi|Q-5 Tungi hujum|J-11 Tezkor qiruvchi|GJ-11 Uchuvchi qanot|H-6 Tezkor zarba|H-8 Ikki zarba|Z-19 Razvedka|Z-18 Transport|Y-22 Konvertoplan',
+ 'Guard Qizil gvardiya|Hunter Raketachi|Lynx Tog‘ snayperi|Lotus Maxsus guruh|Pioneer Muhandis|Healer Dala shifokori',
+ 'WZ-10 Patrul mashinasi|HQ-7 Zenit|WZ-11 Tibbiy transport|Scout Razvedkachi|DF-5 Uzoq raketa|Jammer Radio to‘suvchi|Gong Quruvchi|Type-99 Asosiy tank|ZBD-04 Piyoda mashinasi|PHL-03 Reaktiv artilleriya|PLZ-05 Gaubitsa|FAW Ta’minot',
+ 'HQ-9 Raketa minorasi|Gatling Aylanuvchi to‘p|Jade Nurli mudofaa|Front Chegara bunkeri|Pulse Impuls stansiyasi',
+ 'Citadel Bosh qarorgoh|Depot Resurs ombori|Forge Zirh zavodi|Camp Piyoda lageri|Flight Aviabaza|Core Energiya markazi|Watch Kuzatuv posti|Works Texnik xizmat|Mint Moliya saroyi|Academy Harbiy akademiya|Central Strategik shtab|BeiDou Sun’iy yo‘ldosh|Docks Harbiy port|Clinic Tibbiy punkt',
+ 'Kite Havo razvedkasi|Thunder Artilleriya zarbasi|Q-10 Hujum parvozi|Guard Havo desanti|DF-X Ballistik zarba|Sun Nurli zarba|Blackout Aloqa uzilishi|H-9 Gilamli zarba',
+ 'Type-22 Patrul|Type-52 Esminets|Type-55 Kreyser|Type-72 Desant|CV-18 Aviatashuvchi'],
+ ['Shahin Yengil qiruvchi|Atlas Yon to‘plar|Soya Tungi zarba|Qanot Tutuvchi|Sahar Uzoq zarba|Kobra Hujum vertolyoti|Barq Tezkor dron|Shamol Hujum guruhi|Tun Yashirin zarba|Zefir Keskin burilish|Ko‘z Uchuvchisiz qanot|Chaqin Tezkor zarba|Bo‘ron Ikki zarba|Lochin Kuzatuvchi|Karvon Yuk tashuvchi|Parvoz Burama rotor',
+ 'Rebel Cho‘l piyodasi|RPG Raketachi|Jarmen Cho‘l snayperi|Saboteur Maxsus guruh|Mechanic Usta|Tabib Tibbiy yordam',
+ 'Technical Qurolli pikap|Quad To‘rt stvolli zenit|Rescue Tez yordam|Buggy Kuzatuv droni|Dune Uzoq raketa|Scrambler Radio to‘siq|Tractor Quruvchi|Scorpion Cho‘l tanki|Marauder Zirhli transport|Salvo Raketa aravasi|Howl Dala to‘pi|Caravan Yuk mashinasi',
+ 'Stinger Raketa posti|Battery Zenit nuqtasi|Ray Nurli qo‘riqchi|Tunnel Yerosti punkti|Jammer Impuls maydoni',
+ 'Kasr Qo‘mondonlik|Cache Resurs yashirgichi|Workshop Qurol ustaxonasi|Camp Tayyorlov lageri|Strip Uchish maydoni|Dynamo Generator|Lookout Kuzatuv minorasi|Garage Ta’mirlash|Market Qora bozor|Research Tajriba markazi|Palace Strategik saroy|Relay Aloqa punkti|Pier Dengiz bandargohi|Aid Dala shifoxonasi',
+ 'Hawk Kuzatuv|Sandfall Snaryad yomg‘iri|Raid Havo hujumi|Drop Desant guruhi|Storm Uzoq zarba|Mirror Yo‘naltirilgan nur|Silence Elektron zarba|Dust Havo zarbasi',
+ 'Skiff Patrul qayig‘i|Corsair Eskort kemasi|Tempest Raketa kemasi|Raft Desant kateri|Nomad Suzuvchi aerodrom']
+].map(a=>a&&a.map(row=>row.split('|')));
+const overrides=[
+ {},
+ {0:'F-16 Falcon',2:'F-15E Strike Eagle',3:'F-14 Tomcat',4:'B-1 Uzoq zarba',9:'F-5 Tiger',11:'B-58 Tezkor zarba',12:'B-2 Ikki zarba',16:'Marine Dengiz piyodasi',22:'M1151 Patrol',29:'Crusader Universal tank',30:'Stryker Zirhli transport',31:'HIMARS Reaktiv artilleriya',34:'PAC-3 Patriot',39:'Liberty Bosh qarorgoh',54:'Steel Artilleriya zarbasi',61:'Cyclone Patrul'},
+ {0:'F-22L Prism',5:'AH-64L Optik vertolyot',16:'Phaser Nurli piyoda',18:'Optic Snayper',22:'Flash Nurli patrul',23:'Lancer Zenit',29:'Prism Lazer tanki',30:'Vector Nurli transport',32:'Helios Energiya to‘pi',34:'Beacon Havo mudofaasi',36:'Crystal Egizak lazer',44:'Fusion Quvvat markazi',48:'Photon Optika markazi',58:'Sol Orbital lazer',62:'Aegis Nurli esminets'},
+ {0:'F-35S Sentinel',4:'B-X Zarba qanoti',12:'Aurora Nova',16:'Warden Qo‘riqchi',26:'Hammer Uzoq masofali zarba',29:'Paladin Himoya tanki',34:'Aegis Ko‘p raketali post',38:'EMP-X Impuls qalqoni',39:'Bastion Himoyalangan shtab',49:'Uplink Strategik aloqa',57:'Atlas-X Og‘ir raketa',58:'Zenith Orbital zarba',63:'Argus Raketa kreyseri'},
+ {22:'Dongfeng Zirhli patrul',29:'Type-98 Jangovar tank',34:'Hongqi Havo mudofaasi',39:'Dragon Markaziy shtab'},
+ {0:'J-20T Zirhli qanot',16:'Crew Tank himoyasi',22:'Tiger Zirhli patrul',29:'Overlord Ikki stvolli tank',30:'Emperor Og‘ir transport',31:'Storm Zirhli raketa tizimi',32:'Siege Qamal to‘pi',37:'Fort Tank bunkeri',41:'Foundry Og‘ir zavod',54:'Anvil Og‘ir artilleriya',62:'Iron Og‘ir esminets'},
+ {5:'Z-10I Piyoda tayanchi',16:'Minigun Tezotar piyoda',17:'Fang Og‘ir raketachi',18:'Eagle Elita snayperi',19:'Shadow Maxsus jangchi',20:'Sapper Dala muhandisi',21:'Lotus Dala tibbiyoti',22:'Guard Patrul',29:'Bunker Piyoda tanki',30:'Outpost Hujum transporti',37:'Barricade Garnizon',42:'Academy Piyoda maktabi',56:'Legion Elita desanti',64:'Landing Desant guruhi'},
+ {0:'J-20N Atom qanoti',12:'H-20N Ikki portlash',16:'Shield Himoya piyodasi',26:'Dong Uzoq zarba',29:'Reactor Og‘ir tank',32:'Nova Yadro artilleriyasi',34:'HQ-N Havo qalqoni',44:'Reactor Katta reaktor',49:'Control Strategik boshqaruv',57:'Sunrise Yadro zarbasi',63:'Star Og‘ir kreyser'},
+ {22:'Rover Qurolli pikap',29:'Scorpion Cho‘l tanki',31:'Katyusha Reaktiv zarba',39:'Oasis Bosh qarorgoh'},
+ {0:'Shahin-T Yashil qanot',5:'Viper Hujum vertolyoti',16:'Venom Maxsus piyoda',22:'Asp Patrul',27:'Haze Davomli zarba',29:'Viper Toksin tanki',31:'Mist Toksin raketalari',37:'Hive Yopiq bunker',48:'Vault Maxsus laboratoriya',54:'Fog Davomli zarba',60:'Cloud Bulutli zarba',63:'Adder Zarbali kreyser'},
+ {0:'Ghost Yashirin qanot',10:'Specter Kuzatuvchi dron',16:'Mirage Yashirin piyoda',18:'Phantom Uzoq snayper',22:'Shade Yashirin patrul',25:'Whisper Kuzatuvchi',29:'Wraith Past profilli tank',34:'Veil Yashirin mudofaa',45:'Echo Maxfiy radar',53:'Eye Yashirin razvedka',61:'Ghost Yashirin kater'},
+ {0:'Shahin-D Zarba qanoti',12:'Inferno Ikki portlash',16:'Raider Hujum guruhi',19:'Saboteur Og‘ir zaryad',22:'Jackal Hujum pikapi',26:'Storm Uzoq raketa',29:'Crusher Yorib o‘tuvchi tank',31:'Quake Og‘ir raketalar',32:'Breach Qamal to‘pi',37:'Rampart Qalin bunker',41:'Forge Portlatish ustaxonasi',57:'Rift Og‘ir zarba',63:'Rupture Hujum kreyseri'}
+];
+const armyNames=divisions.map(d=>sourceRoster.map((u,i)=>{
+ const alias=overrides[d.id][i]||namesBySide[Math.floor(d.id/4)]?.[u.cat][u.n??i];
+ if(!alias)return [u.code,u.name];
+ const [code,...name]=alias.split(' ');return [code,name.join(' ')]
+}));
+function profileFor(id,i){
+ const u=sourceRoster[i],b=u.stats,s={...b,protection:b.protection.slice(),vs:b.vs?.slice()};
+ if(!id)return s;
+ const cn=id>=4&&id<8,gla=id>=8,air=!u.cat,man=u.cat===1,veh=u.cat===2,building=[3,4].includes(u.cat),power=u.cat===5;
+ const round=Math.round,armored=[27,29,30,32].includes(i);
+ let hp=cn?1.12:gla?.83:1.03,cost=cn?.94:gla?.8:.98,spd=cn?.93:gla?1.14:1,dmg=1,reach=1,timer=1,plate=cn?3:gla?-4:0;
+ if(air){hp*=gla?.86:.94;dmg*=gla?.8:.9;spd*=.92;cost*=1.12}
+ if(id===1){cost*=.91;timer=.89;if(veh)dmg*=1.06}
+ if(id===2){
+  if([16,18,22,23,29,30,32,36,58,62].includes(i)){
+   s.laser=true;s.accuracy=100;s.radius=0;reach=1.18;dmg=1.14;cost*=1.17;
+  }else if(building)hp*=1.09
+ }
+ if(id===3){
+  if(building){hp*=1.31;plate+=9;dmg=1.16}
+  if(power){s.cooldown=Math.round(s.cooldown*.72);dmg=1.26;s.radius*=1.2}
+  if(veh)cost*=1.24;
+  if(i===34){s.rounds=6;s.gap=.63}
+ }
+ if(id===4){if(man||veh)timer=.85;if(veh)dmg=1.07}
+ if(id===5){if(veh||u.cat===6){hp*=1.26;plate+=11;spd*=.84;dmg=1.2;cost*=1.09}
+  if(i===29){s.rounds=4;s.gap=.94;dmg=.86;s.twin=true}}
+ if(id===6){
+  if(man){hp*=1.4;cost*=.83;timer=.74;spd*=1.21;dmg=1.18;reach=1.13;s.gap*=.7}
+  if(i===16){s.rounds=15;s.gap=.21;s.ammo=42}
+  if(veh)cost*=1.3;if(i===37){hp*=1.36;s.rounds=9;s.gap=.42}
+ }
+ if(id===7){
+  if(s.radius>=30){s.radius*=1.51;dmg*=1.26;s.gap*=1.15;s.blast=true}
+  if(i===32){reach=1.26;s.gap=4.15}
+  if(s.damage)cost*=1.15
+ }
+ if(id===8){timer=.81;cost*=.94;if(veh)spd*=1.12}
+ if(id===9){
+  if(s.damage&&s.vs[0]&&i!==12){s.dot=true;dmg*=.81;s.vs[0]*=1.54}
+  if(i===27){s.kind='guided';s.vs=[1.6,1,.65,0,.58,.3];s.damage=88;s.gap=.86;s.rounds=4;s.ammo=16;s.accuracy=93;s.radius=62;s.dot=true}
+ }
+ if(id===10){
+  if(!building&&!power){s.evade=14;spd*=1.08;hp*=.95;s.sight*=1.22;cost*=1.15}
+  if(s.damage&&!power){s.ambush=true;reach=1.09}
+ }
+ if(id===11&&s.damage&&s.radius>0){
+  dmg*=1.41;s.radius*=1.34;cost*=1.13;s.demolition=true;
+  if(s.ammo>2&&!power){s.ammo=Math.max(2,Math.ceil(s.ammo*.75));s.rounds=Math.min(s.rounds,s.ammo)}
+ }
+ s.hp=round(s.hp*hp);s.speed=round(s.speed*spd);s.cost=25*round(s.cost*cost/25);
+ s.build=round(s.build*timer);s.sight=round(s.sight);s.damage=round(s.damage*dmg);s.extra=round(s.extra*dmg);
+ s.gap=fmt(s.gap);s.max=round(s.max*reach);s.radius=round(s.radius);
+ if(s.hp&&b.protection[0])s.protection=s.protection.map((v,k)=>Math.max(k===2?-45:0,round(v+plate*(1-k*.36))));
+ return s
+}
+let armyId=0,enemyId=0;
+const allRosters=divisions.map(d=>sourceRoster.map((u,i)=>{
+ const [code,name]=armyNames[d.id][i],stats=profileFor(d.id,i);
+ let desc=u.desc;
+ if(u.cat===0)desc=desc.replace('ikkita raketa','raketalar').replace('Keng V shaklidagi dumi va rombsimon qanotlari bilan','Yuqori tezlikda');
+ if(i===0&&d.id===4)desc='Keng qanotli J-20 qiruvchisi havo nishonini tutib qoladi.';
+ if(i===16&&d.id===6)desc='Tezotar qurol bilan o‘n beshtagacha o‘q uzadi.';
+ if(i===34&&d.id===3)desc='Qo‘shimcha modullar bilan oltitagacha raketa uchiradi.';
+ if(d.id===11&&i===31)desc='Reaktiv qurilma ketma-ket raketa uchiradi.';
+ if(d.id===9&&i===27)desc='Maxsus zarba nishonning jonini bosqichma-bosqich kamaytiradi.';
+ if(d.id>=4&&i===6)desc='Pastlab uchib, yerdagi nishonga raketa uchiradi.';
+ if((d.id===11||d.id===10)&&i===12)desc='Tezkor parvozdan keyin ketma-ket ikki portlash yuz beradi.';
+ if(stats.laser)desc='Nishonni optik tizim bilan kuzatib, nurli zarba beradi.';
+ if(stats.dot)desc='Har bir zarbadan keyin yana uch bosqichda zarar yetkazadi.';
+ if(stats.ambush)desc='Birinchi zarba 35% kuchliroq. '+desc;
+ if(stats.twin)desc='Juft to‘pdan navbatma-navbat o‘q uzadi.';
+ if(stats.blast)desc='Kengaytirilgan portlash hududi. '+desc;
+ if(stats.demolition)desc='Kuchaytirilgan zarba. '+desc;
+ const type=stats.laser&&u.cat>0&&i!==58?'laser':d.id===9&&i===27?'salvo':u.type;
+ return {...u,stats,code,name,desc,type,id:i,army:d.id,prepared:d.id===0}
+}));
+
+// Build only the models needed for the selected tab or a test target.
+function customJet(p,n,d,c,a){
+ const lightcraft=d.id>=8,delta=[2,4,8,10,11,12].includes(n);
+ if(n===1||n===14||n===15){heavy(n,p,c,a);
+  for(let s of S){box(p,a,s*1.02,.23,-2.69,.065,.99,.23);box(p,c,s*1.23,-.53,-1.02,.37,.45,2.38)}
+  return
+ }
+ if(n===5||n===13){heli(n,p,c,a);
+  for(let s of S){tube(p,c,s*.86,.59,-.89,.52,2.06,'z');box(p,a,s*.73,-.21,1.62,.16,.33,1.54)}
+  return
+ }
+ if(d.id<4){
+  if(delta)stealth(n===10?10:n===2?2:8,p,c,a);
+  else jetModel(n===0&&d.id===1?6:n,p,c,a);
+  if(n===0&&d.id===1)fin(p,c,a,0,.62,-4.1,2.29,2.22);
+  for(let s of S)if(n!==10)box(p,a,s*1.92,.15,-.94,.19,.055,.84);
+  return
+ }
+ const slender=lightcraft&&!delta,wide=n===4||n===10||n===12;
+ const reach=wide?7.31:slender?5.81:5.35;
+ const nose=slender?4.55:delta?5.66:6.31;
+ loft(p,c,0,[[nose,.03,.035,-.08],[nose-1.29,.45,.46,0,slate],[2.2,.75,.68],[.12,.88,.76],[-2.44,.84,.63],[-4.85,.46,.38]],10);
+ if(n!==10)canopy(p,1.18,.6,.53,slender?1.91:2.54,d.id===7?amber:glass,n===7);
+ if(n===10)orb(p,black,0,-.55,1.64,.44,.52,.49);
+ for(let s of S){
+  const f=delta?3.56:n===3?2.56:1.59;
+  const l=slender?.81:delta?-2.36:n===9?1.81:-.73;
+  wing(p,c,a,s,.36,reach,f,delta?-4.24:-2.33,l,l-(delta?.85:1.32),.07,slender?.39:0);
+  if(slender){
+   tube(p,c,s*2.72,.08,.34,.42,2.41,'z');
+   rotor(p,s*2.72,.11,1.64,1.36,3,'z',s);
+   box(p,c,s*2.72,0,-2.33,.29,.39,5.47);
+   fin(p,c,a,2.72,0,-4.96,1.71,1.63,.11,s);
+   wing(p,c,a,s,0,2.82,-3.75,-5.11,-4.02,-5,.22);
+  }else{
+   loft(p,c,s*.92,[[1.68,.41,.42,-.21],[1.46,.56,.56,-.14,black],[-2.89,.57,.57],[-4.36,.5,.43]],8);
+   nozzle(p,s*.92,-.04,-4.65,.49,delta);
+   if(!delta||n===11)wing(p,c,a,s,.73,3.49,-2.99,-5.19,-3.94,-5.26,.075);
+   if(n!==10)fin(p,c,a,delta?1.56:.98,.25,-4.04,delta?1.41:2.1,2.15,delta?.77:.36,s);
+   if(!delta||n===11)wing(p,c,a,s,.51,2.36,3.35,2.3,2.36,1.95,.27,.1);
+  }
+  if(n!==10)missile(p,s*2.06,-.36,delta?-1.46:.02,.83);
+  if(delta)panel(p,a,[s*1.69,.18,1.77],[s*3.22,.18,-.33],[s*2.68,.18,-.21]);
+ }
+ if(!lightcraft&&!delta)for(const s of S)wing(p,c,a,s,.74,2.65,3.63,2.16,2.91,2.63,.09);
+}
+function outfit(p,i,r,d,c,a){
+ const china=d.id>=4&&d.id<8,gla=d.id>=8;
+ if(i<16){
+  customJet(p,i,d,c,a);
+  if(d.id===2)for(let s of S){tube(p,metal,2.37*s,-.29,.16,.16,1.79,'z');tube(p,a,2.37*s,-.29,1.07,.13,.13,'z')}
+  return
+ }
+ if(i<22){
+  soldier(p,i-16,r);
+  const t=r.torso;
+  if(china){
+   tube(t,c,0,1.98,0,.52,.24,'y',.31,8);box(t,a,0,1.91,.52,.19,.15,.04);
+   for(let s of S)box(t,c,s*.68,.86,.06,.36,.35,.53)
+  }
+  if(gla){
+   tube(t,c,0,1.92,.02,.509,.35,'y',.421,12);
+   tube(t,a,0,1.81,0,.52,.13);
+   box(t,c,0,1.36,.39,.71,.27,.31);box(t,c,-.39,1.28,-.22,.28,.84,.34)
+  }
+  box(t,a,0,.71,.472,.39,.076,.033);
+  if(d.id===6&&i===16){
+   const g=r.gun;box(g,slate,0,-.16,.74,.47,.49,.7);
+   for(let j=0;j<6;j++)tube(g,black,Math.sin(j*PI/3)*.102,.04+Math.cos(j*PI/3)*.102,1.33,.04,1.36,'z');
+   tube(g,metal,0,.046,1.87,.167,.13,'z')
+  }
+  if(d.id===2&&r.gun){box(r.gun,slate,0,0,.99,.28,.28,.88);box(r.gun,a,0,0,1.44,.25,.23,.04)}
+  if(d.id===10){for(let s of S)panel(t,c,[0,1.38,-.41],[.57*s,1.14,-.31],[.89*s,-.19,-.99],[0,-.21,-1.02])}
+  if(d.id===9)for(let s of S)tube(t,a,s*.24,.61,-.87,.16,1.03);
+  if(d.id===11)for(let j=-1;j<=1;j++)tube(t,med,j*.24,.37,.58,.085,.36);
+  return
+ }
+ if(i<34){
+  vehicle(p,i-22,r);const g=r.turret;
+  for(let s of S){
+   box(p,a,s*1.51,1.873,3.16,.43,.31,.31);
+   if(gla&&i!==28){line(p,slate,[s*1.84,2,-2.99],[s*1.84,2.96,-2.54],.094);line(p,slate,[s*1.84,2.96,-2.54],[s*1.84,2.02,-.18],.094)}
+   if(china&&i!==28)for(let j=0;j<4;j++)box(p,c,s*2.21,1.72,-2.17+j*1.38,.25,.47,1.27).rotation.z=s*.13;
+   if(d.id===5&&i!==28)for(let j=0;j<4;j++)box(p,a,s*2.372,1.7,-2.17+j*1.38,.12,.28,.34);
+   if(d.id===9&&[22,26,27,29,31].includes(i)){
+    tube(p,black,1.52*s,2.46,-1.24,.43,3.11,'z');
+    tube(p,a,1.52*s,2.46,-1.24,.45,2.41,'z');
+    for(let j of S)tube(p,metal,1.52*s,2.46,-1.24+j*.86,.47,.13,'z')
+   }
+   if(d.id===11&&[22,26,29,31].includes(i))for(let j=0;j<4;j++){
+    const xx=s*(i===22?1.28:1.67);
+    box(p,j%2?a:slate,xx,2.14,-2.64+j*.65,.79,.63,.52).rotation.z=-s*.24
+   }
+  }
+  if(i===27&&d.id===9){r.scan[0].visible=false;box(g,c,0,1.16,0,1.7,.83,2.1);for(let side of S)tube(g,a,side*.48,1.32,1,.22,2.95,'z')}
+  if(i===22&&gla){box(p,c,0,2.14,-1.72,3.25,.41,2.41);for(let s of S)box(p,rubber,1.62*s,2.39,-1.69,.16,.58,2.65)}
+  if(i===29&&china){tube(g,c,0,.99,-.06,1.82,1.12,'y',1.36,8);for(let j of S)box(g,a,j*1.39,1.4,-.52,.31,.31,1.62)}
+  if(d.id===5&&i===29){
+   const gun=r.gun;gun.position.x=-.48;
+   const second=gun.clone();second.position.x=.48;g.add(second);r.second=second;
+   for(let s of S){box(g,c,s*1.66,1.19,-.25,.82,1.29,2.57);tube(g,black,s*1.66,1.3,1.09,.24,.42,'z')}
+   box(g,slate,0,1.66,-.96,2.53,.57,1.41)
+  }
+  if(d.id===6&&[29,30].includes(i)){box(g,olive,0,1.96,-.42,2.74,1.34,2.05);box(g,rubber,0,2.14,-.4,2.81,.29,2.19);box(g,c,0,2.61,-.4,2.97,.26,2.26)}
+  if(d.id===2&&r.gun){
+   for(let s of S){box(r.gun,c,s*.36,0,1.96,.41,.55,3.26);box(r.gun,a,s*.36,.27,1.96,.13,.07,3.12)}
+   tube(r.gun,a,0,0,i===29?5.49:i===32?6.02:3.43,.25,.13,'z')
+  }
+  if(d.id===3&&i===29)radar(g,r,-.84,2.12,-.9,.55);
+  if(d.id===7&&[26,29,31,32].includes(i)){
+   for(let j of S){tube(g,c,j*.91,1.43,-1.28,.44,1.57);tube(g,a,j*.91,1.98,-1.28,.46,.21);tube(g,black,j*.91,2.23,-1.28,.39,.11)}
+  }
+  if(d.id===10){
+   for(let s of S)panel(p,c,[s*2.58,.89,2.36],[s*1.41,2.42,1.57],[s*1.54,2.5,-2.37],[s*2.58,.94,-3.32])
+  }
+  if(d.id===11&&i===31){r.rack.scale.setScalar(1.42);for(let s of S)tube(r.rack,a,s*1.62,0,0,.31,3.45,'z')}
+  return
+ }
+ if(i<39){
+  tower(p,i-34,r);
+  for(let s of S){
+   box(p,c,s*2.55,1.22,0,.53,1.74,4.23);box(p,a,s*2.55,2.12,0,.58,.15,4.29);
+   if(d.id===3&&i===34){box(r.rack,c,s*2.11,0,0,1.03,1.31,3.41);for(let j of S)tube(r.rack,black,s*2.11,.31*j,1.74,.26,.21,'z')}
+   if(d.id===3&&i===34){for(let j=0;j<4;j++)box(r.rack,rubber,s*2.644,.02,j*.76-1.17,.078,1.31,.18)}
+   if(i===36)tube(r.turret,a,s*1.17,1,1.45,.21,1.42,'z');
+   if(i===37&&gla)for(let j=-1;j<=1;j++)box(p,olive,s*2.08,3.78,j*1.33,.76,.371,1.26).rotation.y=s*.22;
+   if(china)for(let j=0;j<3;j++)box(p,a,s*1.26,1.39+j*.27,2.66,.79,.126,.145)
+  }
+  return
+ }
+ if(i<53){
+  building(p,i-39,r);
+  const h= i===43?3.56:i===44?2.41:3.21;
+  for(let s of S){
+   if(china){
+    box(p,c,s*4.34,h/2,-2.51,.83,h,.86);
+    for(let n=0;n<2;n++){const y=h+n*.58;box(p,slate,s*4.34,y,-2.51,1.83-n*.39,.23,1.86-n*.41);tube(p,a,s*4.34,y+.27,-2.51,.85-n*.12,.44,'y',.48,4).rotation.y=PI/4}
+   }else if(gla){
+    const x=s*4.66;
+    tube(p,sandCoat,x,h*.45,-2.51,.83,h,'y',.67,8);
+    orb(p,c,x,h,-2.51,.85,.67,.84);
+    tube(p,a,x,h+.66,-2.51,.053,.64)
+   }else{box(p,a,s*4.66,.39,.36,.14,.13,6.89)}
+  }
+  if(i!==43){box(p,a,0,.36,3.78,5.61,.11,.22);if(gla)for(let j=0;j<3;j++)crate(p,-4.01,.78,j, .87)}
+  if(d.id===7&&i===44)for(let j of S)tube(p,a,j*2.28,4.81,0,.91,.16);
+  if(d.id===3&&i===49)radar(p,r,-.86,6.41,-.69,1.04);
+  return
+ }
+ if(i<61){
+  powerModel(p,i-53,r);
+  if(i===57){for(let j=0;j<3;j++)tube(p,a,0,1.19+.49*j,0,.665,.19);if(d.id===7||d.id===11)for(let s of S){tube(p,c,.86*s,-.49,0,.31,4.89);tube(p,a,.86*s,2.27,0,.31,.66,'y',.016)}}
+  if(i===58)for(let s of S)box(p,a,s*3.46,.19,.02,4.82,.09,.17);
+  if(i===56)for(let s of S)line(p,a,[0,1.48,0],[s*2.7,0,0],.067);
+  if(i===54||i===59)for(let s of S)box(p,a,1.53*s,1.89,.1,.36,.25,3.72);
+  if(i===53||i===55||i===60)for(let s of S)missile(p,s*1.55,-.51,-.41,1.18);
+  return
+ }
+ boat(p,i-61,r);
+ for(let s of S){
+  if(i===65){box(p,a,s*2.53,1.64,0,.11,.07,11.36);continue}
+  if(i===64){box(p,a,s*1.82,2.31,.46,.41,.11,5.18);continue}
+  box(p,a,s*1.37,1.44,-.21,.17,.18,6.21);
+  if(china)box(p,c,s*.94,1.86,-3.15,.61,.97,1.49);
+  if(gla){tube(p,c,s*1.69,.91,-.42,.34,6.91,'z');tube(p,a,s*1.69,.91,.31,.36,.24,'z')}
+ }
+}
+const sharedPaint=new Set([sandCoat,olive,navy,slate,cream,rust,stripe,blue,med,cyan,skin,black,rubber,metal,light,glass,amber,red,green,fire]);
+const variantCache=new Set();
+function prepareUnit(u){
+ if(u.prepared)return u;
+ const d=divisions[u.army],c=mat(d.body),a=mat(d.accent),obj=group(),p=group(obj);
+ const rig={scan:[],legs:[],wheels:[],rotors:[]},spin=[],tilt=[];
+ outfit(p,u.id,rig,d,c,a);
+ const cloth=mat(c.color.clone().multiplyScalar(.62));
+ const painted=mat(c.color.clone().lerp(new T.Color(0xb1b8ba),.37));
+ const contrast=mat(c.color.clone().multiplyScalar(.44));
+ const swap=new Map([[sandCoat,c],[olive,cloth],[navy,contrast],[stripe,a],[blue,a],[slate,contrast],[metal,painted]]);
+ if(u.cat!==1||u.id!==21)swap.set(cream,painted);
+ p.traverse(o=>{
+  if(o.isMesh&&swap.has(o.material))o.material=swap.get(o.material);
+  if(o.userData.spin)spin.push(o);if(o.userData.tilt)tilt.push(o)
+ });
+ if(!u.cat)batch(p);
+ if(u.cat)rig.rotors.push(...spin);
+ const b=new T.Box3().setFromObject(p),mid=b.getCenter(new V()),size=b.getSize(new V());
+ const scale=Math.min((u.cat?12.3:13)/Math.max(size.x,size.z),10.1/size.y);
+ p.position.set(-mid.x,u.cat?-mid.y:0,-mid.z);
+ obj.scale.setScalar(scale);
+ Object.assign(u,{obj,scale,rig,base:(u.cat?size.y/2:-b.min.y)*scale,spin:u.cat?[]:spin,tilt,prepared:true});
+ variantCache.add(u);return u
+}
+function releaseVariants(){
+ pool.clear();
+ for(const u of variantCache){
+  u.obj.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();if(!sharedPaint.has(o.material)){o.material.map?.dispose();o.material.dispose()}});
+  const base=sourceRoster[u.id];
+  Object.assign(u,{obj:base.obj,rig:base.rig,spin:base.spin,tilt:base.tilt,prepared:false,scale:base.scale,base:base.base})
+ }
+ variantCache.clear()
 }
 
 const canvas=$('#screen'),r=new T.WebGLRenderer({canvas,alpha:true,antialias:true}),scene=new T.Scene(),cam=new T.PerspectiveCamera(33,1,.12,560);
@@ -3580,7 +3943,7 @@ const tabs=categories.map((name,j)=>{
 });
 if(window.parent!==window){$('#back').style.display='block';$('#back').onclick=()=>parent.postMessage('closeArsenal','*')}
 const cards=fleet.map((u,i)=>{
- const b=document.createElement('button');b.className='card';b.title=u.name;b.innerHTML='<span class="no">'+String(u.n==null?i+1:u.n+1).padStart(2,'0')+'</span><img alt=""><span>'+ (i===12?'Alpha':u.code)+'</span>';
+ const b=document.createElement('button');b.className='card';b.title=u.name;b.innerHTML='<span class="no">'+String(u.n==null?i+1:u.n+1).padStart(2,'0')+'</span><img alt=""><span>'+ (i===12&&armyId===0?'Alpha':u.code)+'</span>';
  $('nav').append(b);b.onclick=()=>select(i);return b
 });
 let category=-1;
@@ -3592,7 +3955,7 @@ function categoryView(n){
  temp.add(new T.HemisphereLight(0xffffff,0xcad0d2,2.1),rim.clone(),sun.clone());r.shadowMap.enabled=false;r.setPixelRatio(1);r.setSize(300,160,false);
  cards.forEach((b,j)=>{
  const u=fleet[j];b.hidden=u.cat!==n;
- if(!b.hidden&&!b.querySelector('img').src){temp.add(u.obj);r.render(temp,eye);b.querySelector('img').src=canvas.toDataURL();temp.remove(u.obj)}
+ if(!b.hidden&&!b.querySelector('img').src){prepareUnit(u);temp.add(u.obj);r.render(temp,eye);b.querySelector('img').src=canvas.toDataURL();temp.remove(u.obj)}
  });
  r.shadowMap.enabled=true;resize();$('nav').scrollLeft=0
 }
@@ -3603,12 +3966,12 @@ function resize(){
 window.onresize=resize;resize();r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
 function reset(){yaw=flying?(item.cat?1.14:2.56):.98;el=flying?.36:item.cat===1?.2:.57;zoom=1}
 function select(i){
- item.obj.visible=true;scene.remove(item.obj);index=(i+fleet.length)%fleet.length;item=fleet[index];if(category!==item.cat)categoryView(item.cat);scene.add(item.obj);
+ item.obj.visible=true;scene.remove(item.obj);index=(i+fleet.length)%fleet.length;item=prepareUnit(fleet[index]);if(category!==item.cat)categoryView(item.cat);scene.add(item.obj);
  cards.forEach((c,j)=>{c.classList.toggle('active',j===index);c.setAttribute('aria-pressed',j===index)});
  const card=cards[index],nav=$('nav'),l=card.offsetLeft-nav.offsetLeft;
  nav.scrollLeft=clamp(nav.scrollLeft,l+card.offsetWidth-nav.clientWidth,l);
  $('#tag').textContent=String((item.n??index)+1).padStart(2,'0')+' / '+fleet.filter(o=>o.cat===category).length+'  •  '+item.role;
- $('h1').textContent=item.code;$('h1').style.fontSize=item.code.length>7?'clamp(26px,4vw,64px)':'';$('h2').textContent=item.name;$('main section p').textContent=item.desc;details();mode(false)
+ $('h1').textContent=item.code;$('h1').style.fontSize=item.code.length>7?'clamp(23px,3.3vw,59px)':'';$('h2').textContent=item.name;$('main section p').textContent=item.desc;details();mode(false)
 }
 function mode(go){
  item.obj.visible=true;flying=go;studio.visible=!go;world.visible=go&&!item.cat;training.visible=go&&!!item.cat;seconds=0;reset();stopSound();plan?.model.removeFromParent();clearRun();resetTraining();plan=null;$("#meter").hidden=true;
@@ -3618,7 +3981,7 @@ function mode(go){
  if(go){prepareTest();startSound();if(item.cat)beginTraining();else startRun()}else{item.obj.position.set(0,item.base+(item.cat?.05:.57),0);item.obj.rotation.set(0,0,0);sun.target.position.set(0,0,0);sun.position.set(-6,15,7);item.tilt.forEach(o=>o.rotation.x=0)}
 }
 function gallery(){
- const compact=canvas.clientWidth<721,dist=zoom*Math.max(25.8,compact?27/cam.aspect:31/cam.aspect);
+ const compact=canvas.clientWidth<721,dist=zoom*Math.max([3,4].includes(item.cat)?31.8:26.7,compact?29/cam.aspect:31/cam.aspect);
  cam.position.setFromSphericalCoords(dist,half-el,yaw);cam.lookAt(0,item.cat?item.base*.91:.48,0);
  cam.setViewOffset(canvas.width,canvas.height,compact?0:-canvas.width*.078,compact?-canvas.height*.03:0,canvas.width,canvas.height)
 }
@@ -3630,13 +3993,50 @@ $('#plus').onclick=()=>magnify(.84);$('#minus').onclick=()=>magnify(1.19);
 canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};
 canvas.onlostpointercapture=()=>drag=null;canvas.onpointermove=e=>{if(drag){yaw-=(e.clientX-drag[0])*.008;el=T.MathUtils.clamp(el+.009*(e.clientY-drag[1]),.1,half-.001);drag=[e.clientX,e.clientY]}};
 canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(e.deltaY*.001))};
-window.onkeydown=e=>{if($('#sheet').open)return;if(e.key==='ArrowLeft')select(index-1);if(e.key==='ArrowRight')select(index+1);if(e.code==='Space'){e.preventDefault();if(!e.repeat)mode(!flying||seconds===total)}if(e.key==='Escape'){if(flying)mode(false);else if(parent!==window)$('#back').click()}};
+window.onkeydown=e=>{if($('#sheet').open||$('#picker').open)return;if(e.key==='ArrowLeft')select(index-1);if(e.key==='ArrowRight')select(index+1);if(e.code==='Space'){e.preventDefault();if(!e.repeat)mode(!flying||seconds===total)}if(e.key==='Escape'){if(flying)mode(false);else if(parent!==window)$('#back').click()}};
+
+function setDivision(id,slot=divisions[id].hero){
+ mode(false);
+ scene.remove(item.obj);releaseVariants();
+ armyId=enemyId=id;
+ const d=divisions[id];
+ fleet.splice(0,fleet.length,...allRosters[id]);
+ $('#division').textContent=d.title;document.title=d.title+' • Desert Command 3D';$('#enemyArmy').value=id;
+ document.body.style.setProperty('--accent',d.hex);
+ document.querySelectorAll('.choice').forEach((b,j)=>b.setAttribute('aria-pressed',j===id));
+ cards.forEach((b,j)=>{const u=fleet[j];b.title=u.name;b.lastElementChild.textContent=j===12&&id===0?'Alpha':u.code;b.querySelector('img').removeAttribute('src')});
+ category=-1;select(slot);
+ try{localStorage.setItem('dc.arsenal.division',id)}catch{}
+}
+function initDivision(){
+ const groups=[];
+ for(let d of divisions){
+  if(d.id%4===0){
+   const col=document.createElement('div');
+   col.innerHTML='<h4>'+d.side+'</h4>';$('#rosters').append(col);groups.push(col)
+  }
+  const b=document.createElement('button');
+  b.className='choice';b.style.setProperty('--accent',d.hex);b.innerHTML='<b>'+d.name+'</b><span>'+d.desc+'</span>';
+  b.onclick=()=>{$('#picker').close();setDivision(d.id,$('#keepSlot').checked?index:d.hero)};
+  groups.at(-1).append(b);
+  $('#enemyArmy').add(new Option(d.title,d.id))
+ }
+ $('#division').onclick=()=>{$('#picker').showModal();$('#rosters [aria-pressed=true]').focus()};
+ $('#closePicker').onclick=()=>$('#picker').close();
+ $('#enemyArmy').onchange=()=>{
+  const prev=$('#targetType').value,dist=$('#distance').value,side=$('#side').value;
+  enemyId=+$('#enemyArmy').value;details();
+  $('#targetType').value=prev;$('#distance').value=dist;$('#side').value=side;preview()
+ };
+ let id=0;try{id=Number(localStorage.getItem('dc.arsenal.division'))}catch{}
+ setDivision(divisions[id]?id:0,id&&divisions[id]?divisions[id].hero:16)
+}
 
 const training=group(scene),field=group(training),sea=group(training),actors=group(training);
 const pool=new Map();
-function actor(id,k=0){
- const key=id+'-'+k;
- if(!pool.has(key))pool.set(key,fleet[id].obj.clone());
+function actor(id,k=0,side=armyId){
+ const key=side+'-'+id+'-'+k;
+ if(!pool.has(key))pool.set(key,prepareUnit(allRosters[side][id]).obj.clone());
  const o=pool.get(key);actors.add(o);o.visible=true;o.rotation.set(0,0,0);return o
 }
 const yardTex=texture(1024,(c,n)=>{
@@ -3685,11 +4085,11 @@ function idle(dt){
 function resetTraining(){
  actors.clear();guests=[];dummy.visible=marker.visible=bolt.visible=puck.visible=pulse.visible=false;
  for(let o of [...chutes,...boxLoad,...shots2.flatMap(o=>[o.g,o.tracer]),...burstCloud.map(e=>e.o)])o.visible=false;
- for(let u of fleet.filter(x=>x.cat)){
+ for(let u of fleet.filter(x=>x.cat&&x.prepared)){
  const q=u.rig;u.obj.scale.setScalar(u.scale);
  for(let a of [...q.scan,...q.wheels])a.rotation.set(0,0,0);
  if(q.turret)q.turret.rotation.y=0;
- if(q.gun)q.gun.position.z=q.homeZ??q.gun.position.z;
+ if(q.gun)q.gun.position.z=q.homeZ??q.gun.position.z;if(q.second)q.second.position.z=q.gun.position.z;
  if(q.load)q.load.visible=true;
  if(q.gate){q.gate.scale.y=1;q.gate.rotation.x=0}
  if(q.blade)q.blade.position.y=1.28;
@@ -3704,7 +4104,7 @@ function beginTraining(){
  const travel=['burst','rapid','sniper'].includes(k)?.13:k==='cannon'?.39:['laser','orbital','charge','ballistic'].includes(k)?0:1.09;
  const start=({charge:6.54,ballistic:6.1,rain:1.96,strafe:3.68,carpet:2.43})[k]??3.08;
  schedule(start,travel);
- total=k==='rain'?11:9;sea.visible=cat===6;field.visible=!sea.visible;shore.visible=k==='land';
+ total=Math.max(k==='rain'?11:9,(plan?.hits.at(-1)?.hit||0)+1.35);sea.visible=cat===6;field.visible=!sea.visible;shore.visible=k==='land';
  scaleFactor=[0,.39,.56,.56,.69,.46,.73][cat];item.obj.scale.setScalar(item.scale*scaleFactor);
  ground=item.base*scaleFactor;
  if(q.gun)q.homeZ=q.gun.position.z;
@@ -3737,7 +4137,7 @@ function demo(t,last){
  const passive=['scan','fix','heal','stock','trade','research','energy','build','supply','drop','tank','boat','squad','land','launch','signal'].includes(k);
  healthAt(t);if(plan)showOpponent(dest,t);
  const rc=plan?.deadAt??Infinity,dead=t>=rc;
- const firingNow=plan?.shots.length&&t>=plan.shots[0].time&&t<=Math.min(rc,plan.shots.at(-1).hit+.1);
+ const firingNow=plan?.shots.length&&t>=plan.shots[0].time&&t<=Math.min(rc,plan.shots.at(-1).hit)+.16;
  marker.visible=!passive||k==='scan'||k==='signal';marker.position.z=dest.z;
  dummy.visible=!plan&&!passive&&!dead&&!airborne&&!side;
  if(k==='build'){dummy.visible=t>3;dummy.scale.y=work} else dummy.scale.y=1;
@@ -3762,9 +4162,9 @@ function demo(t,last){
  let age=100,where=dest.clone(),recoil=0;
  bolt.visible=false;
  if(k==='orbital'||k==='laser'){
- beamMat.color.setHex(k==='orbital'?0x95edff:0xed3934);
- if(firingNow){rod(bolt,source,dest);age=.11}
- if(firingNow&&last<3.08)effect();
+ beamMat.color.setHex(item.stats.laser?0x29eaff:k==='orbital'?0x95edff:0xed3934);
+ if(firingNow&&(!item.stats.laser||plan.shots.some(e=>t>=e.time&&t-e.time<.18))){rod(bolt,source,dest);age=.11}
+ if(plan.shots.some(e=>e.time>last&&e.time<=t))effect();
  }else if(k==='fix'||k==='heal'||k==='build'){
  if(t>=3&&t<7){beamMat.color.setHex(k==='heal'?0x73ff96:0xffdb55);rod(bolt,source,dest);age=.12}
  }
@@ -3772,7 +4172,7 @@ function demo(t,last){
  const {g,tracer}=shots2[j];g.visible=tracer.visible=false;
  const shot=plan?.shots[j];if(!shot||shot.hit===shot.time)continue;
  const {time,hit,offset}=shot,duration=hit-time,v=(t-time)/duration;
- const aim=dest.clone(),src=source.clone();
+ const aim=dest.clone(),src=source.clone();if(q.second)src.x=j%2?.32:-.32;
  if(k==='rain'){src.set(Math.sin(j)*6,19,4);aim.x=Math.sin(j)*.61;aim.z+=Math.cos(j)*.54}
  if(flyby){src.z=-21+time*5;aim.z=6+(j-(plan.shots.length-1)/2)*.31}
  aim.x+=offset*.046;if(t>=time&&last<time)effect(k==='cannon'||k==='arc');
@@ -3783,6 +4183,9 @@ function demo(t,last){
  g.visible=duration>1;g.position.copy(at(v));g.lookAt(at(v+.01));rod(tracer,at(Math.max(0,v-.21)),at(v))
  }
  if(q.gun)q.gun.position.z=q.homeZ-.32*recoil;
+ if(q.second){const left=plan.shots.filter(e=>e.time<=t).length%2;
+ q.gun.position.z=q.homeZ-(left?.35*recoil:0);q.second.position.z=q.homeZ-(left?0:.35*recoil)}
+ if(item.stats.dot&&plan.hits.some(e=>e.tick&&e.hit<=t&&t-e.hit<.25))age=.21;
  if(plan&&['ballistic','charge'].includes(k)&&t>=plan.shots[0]?.hit)age=t-plan.shots[0].hit;
  if(dead&&t-rc<=age+.001){age=t-rc;where=dest}
  if(!passive&&k!=='emp'&&last<rc&&t>=rc)effect(true);
@@ -3795,7 +4198,7 @@ function demo(t,last){
  o.visible=age<1.76;if(!o.visible)continue;
  const radius=(dead?1.66:.38)*Math.sqrt(j/25)*Math.min(1,age*5);
  o.position.copy(where).add(new V(Math.cos(j*2.4)*radius,age*1.48+radius*.42,Math.sin(j*2.4)*radius));
- o.scale.setScalar(dead?2.7:1);o.material.color.setHex(passive?0xa0ffbc:age<.17?0xffe27b:age<.4?0xff6c23:0x444444);o.material.opacity=1-age/1.76
+ o.scale.setScalar((dead?2.7:1)*(item.stats.blast?1.51:item.stats.demolition?1.34:1));o.material.color.setHex(passive?0xa0ffbc:age<.17?0xffe27b:age<.4?0xff6c23:0x444444);if(item.stats.dot)o.material.color.setHex(0x99e33d);if(item.stats.blast&&age<.4)o.material.color.setHex(0xffed53);o.material.opacity=1-age/1.76
  }
  for(let j=0;j<3;j++){
  const g=boxLoad[j];g.visible=['supply','stock','trade'].includes(k)&&t>3+j*.72;
@@ -3952,7 +4355,8 @@ function effects(t,prev){
  o.visible=age<2.2;if(!o.visible)continue;
  const rad=v*size*4.4*(1-Math.exp(-6*age));
  o.position.copy(aim(events[last].hit)).add(new V(events[last].offset*.055,0,0)).add(new V(Math.sin(a)*rad,h*size*3+age*2,Math.cos(a)*rad));o.scale.setScalar(size*(3+h*4));
- o.material.color.setHex(age<.18+h*.2?0xffe892:age<.39+v*.25?0xff6021:0x453f39);o.material.opacity=clamp(1.3-age*.6,0,1);
+ o.material.color.setHex(age<.18+h*.2?0xffe892:age<.39+v*.25?0xff6021:0x453f39);if(item.stats.dot&&age<1)o.material.color.setHex(0x9fd64b);
+ o.material.opacity=clamp(1.3-age*.6,0,1);
  }
  if(last>=0)shock.position.x=events[last].offset*.055;shock.visible=age<.95&&!air;shock.material.opacity=1-age;shock.scale.setScalar(1+age*13*size)
 }
@@ -4010,5 +4414,5 @@ function frame(){
  for(let o of item.spin)o.rotation.y+=o.userData.spin*dt*(flying?21*(1-smooth(seconds,total-3,total-1)):.26);
  r.render(scene,cam)
 }
-select(16);r.setAnimationLoop(frame);
+initDivision();r.setAnimationLoop(frame);
 <!--END-ARSENAL-SCRIPT--></body></html></script></html>

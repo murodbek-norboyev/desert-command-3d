@@ -78,8 +78,17 @@ Dushmanga zarar yetkazish va nuqtalarni egallash XP beradi. 0, 100, 260, 480 va 
 
 ## 3D arsenal
 
-Bosh menyudagi **3D ARSENAL** tugmasi yettita bo‘limni ochadi. Katalogda 16 ta aviatsiya, 6 ta piyoda, 12 ta yer texnikasi, 5 ta mudofaa, 14 ta bino, 8 ta maxsus buyruq va 5 ta kema namoyishi bor.
+Bosh menyudagi **3D ARSENAL** tugmasi yettita bo‘limni ochadi. Yuqoridagi armiya nomini bosib tarkibni almashtiring. Har bir tarkibda 16 ta aviatsiya, 6 ta piyoda, 12 ta yer texnikasi, 5 ta mudofaa, 14 ta bino, 8 ta maxsus buyruq va 5 ta kema namoyishi bor.
 
+| Tomon | Arsenal variantlari |
+| --- | --- |
+| USA | Air Force, Standard, Laser, Superweapon |
+| China | Standard, Tank, Infantry, Nuclear |
+| GLA | Standard, Toxin, Stealth, Demolition |
+
+Jami 12 × 66 = 792 ta sinov profili. Bir xil vazifani bajaradigan modellar umumiy qismlardan foydalanadi. Har bir yo‘nalishning o‘ziga xos jihozlari va balansi bor. Masalan, China Tank uchun Overlord ikkita to‘pdan foydalanadi. GLA Toxin qurollarining ayrimlari vaqt davomida zarar yetkazadi. USA Laser optik qurollari nishonga aniq tegadi.
+
+- Armiya tanlash oynasidagi belgilash katagi joriy modelning boshqa armiyadagi muqobiliga o‘tadi. Brauzer oxirgi armiyani eslab qoladi.
 - Modelni aylantirish uchun ekranda torting. G‘ildirak yoki + va − bilan masshtabni o‘zgartiring.
 - ← va → bilan keyingi yoki oldingi modelni tanlang. Space sinovni boshlaydi yoki to‘xtatadi.
 - **← O‘yin** tugmasi asosiy menyuga qaytaradi.
@@ -88,6 +97,6 @@ Sinovlar oldindan belgilangan sahnalardir. Ular yakka jang va multiplayerdagi is
 
 ### Qurol ko‘rsatkichlari
 
-**Ko‘rsatkichlar** tugmasi 66 ta sinov profilini ochadi. Bevosita zarar yetkazuvchi 38 tasi uchun nishon, zarba tomoni va masofani tanlash mumkin. Sinovdagi masofa shartli o‘yin birliklarida o‘lchanadi. Kamera tasviri masofani masshtabda aks ettirmaydi. Maxsus zarbalar butun xarita bo‘ylab ishlaydi.
+**Ko‘rsatkichlar** oynasida qurollangan model uchun nishon armiyasi, nishon, zarba tomoni va masofani tanlash mumkin. GLA Toxin yo‘nalishida 39 ta, qolganlarida 38 tadan profil bevosita zarar yetkazadi. Sinovdagi masofa shartli o‘yin birliklarida o‘lchanadi. Kamera tasviri masofani masshtabda aks ettirmaydi. Maxsus zarbalar butun xarita bo‘ylab ishlaydi.
 
 Sinovda masofa va nishon turi tekshiriladi. Zarar qurol turi, aniqlik, portlash radiusi va zirhga bog‘liq. Ko‘rsatilgan o‘q soni bir namoyish uchun yuqori chegara. Jon tugasa keyingi otishlar to‘xtaydi. Asosiy jangda tanlangan qurolning bazaviy masofasi, zarari va otish oralig‘i HUDda ko‘rinadi. Jangdagi bonuslar va ishlab chiqarish ro‘yxatlari alohida saqlangan.
