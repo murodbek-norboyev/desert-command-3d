@@ -75,3 +75,13 @@ Dushmanga zarar yetkazish va nuqtalarni egallash XP beradi. 0, 100, 260, 480 va 
 - **Uch ko‘prik** xaritasida Dozerni ko‘prik yoniga olib boring va shtabda **Ko‘prik** tugmasini bosing.
 - Supply Dock zaxirasi tugaydi. Neft nuqtalariga quruqlik qo‘shinini olib boring. Bank bilan $500 lik savdo bitimi bir daqiqada $700 qaytaradi. Laboratoriyada qurilish va ishlab chiqarish tezligi oshiriladi.
 - FPS va tarmoq kechikishi chap tomonda ko‘rsatiladi. Radio javobi mos mahalliy ovoz mavjud bo‘lsa ishlaydi. Aks holda signal eshitiladi.
+
+## 3D arsenal
+
+Bosh menyudagi **3D ARSENAL** tugmasi yettita bo‘limni ochadi. Katalogda 16 ta aviatsiya, 6 ta piyoda, 12 ta yer texnikasi, 5 ta mudofaa, 14 ta bino, 8 ta maxsus buyruq va 5 ta kema namoyishi bor.
+
+- Modelni aylantirish uchun ekranda torting. G‘ildirak yoki + va − bilan masshtabni o‘zgartiring.
+- ← va → bilan keyingi yoki oldingi modelni tanlang. Space sinovni boshlaydi yoki to‘xtatadi.
+- **← O‘yin** tugmasi asosiy menyuga qaytaradi.
+
+Sinovlar oldindan belgilangan sahnalardir. Ular yakka jang va multiplayerdagi ishlab chiqarish menyularini o‘zgartirmaydi. Arsenal uchun WebGL kerak. Three.js r160 va uning MIT litsenziyasi HTML ichida saqlanadi. Sahifa faqat arsenal ochilganda alohida freymda ishga tushadi.
