@@ -88,13 +88,32 @@ Harakatdagi tank va vertolyot hujumchi qurol masofasida bo‘lsa, manzilini saql
 | GLA Stealth | Yashirin piyoda va texnika, birinchi zarba +35% |
 | GLA Demolition | Kuchli portlashlar, kamroq o‘q-dori |
 
-Dushmanga zarar yetkazish va nuqtalarni egallash XP beradi. 0, 100, 260, 480 va 760 XP da razvedka, artilleriya, havo zarbasi, desant va superqurollar ochiladi. Dozerning uchinchi qurilish bo‘limida strategik markaz bor. Markaz qurilgach ballistik raketa, orbital lazer, EMP va bombardimonchi bitta 300 soniyali (USA Superweapon uchun 216 soniyali) taymerni ishlatadi.
+Dushmanga zarar yetkazish va nuqtalarni egallash XP beradi. 0, 100, 260, 480 va 760 XP da razvedka, artilleriya, havo zarbasi, desant va superqurollar ochiladi. Dozerning uchinchi qurilish bo‘limida strategik markaz bor. Markaz qurilgach ballistik raketa, orbital lazer, EMP, bombardimonchi va yadro bombasi bitta 300 soniyali (USA Superweapon uchun 216 soniyali) taymerni ishlatadi.
 
 - Tankning orqasidan urish ko‘proq zarar yetkazadi. Tepalik, pana va birlik tajribasi jangga ta’sir qiladi.
 - Mexanik avtomatik mina tozalaydi va o‘q-dori to‘ldiradi. Bosh bino, zavod, ta’minot va ta’mirlash markazlari ham o‘q-dori beradi.
 - **Uch ko‘prik** xaritasida Dozerni ko‘prik yoniga olib boring va shtabda **Ko‘prik** tugmasini bosing.
 - Supply Dock zaxirasi tugaydi. Neft nuqtalariga quruqlik qo‘shinini olib boring. Bank bilan $500 lik savdo bitimi bir daqiqada $700 qaytaradi. Laboratoriyada qurilish va ishlab chiqarish tezligi oshiriladi.
 - FPS va tarmoq kechikishi chap tomonda ko‘rsatiladi. Radio javobi mos mahalliy ovoz mavjud bo‘lsa ishlaydi. Aks holda signal eshitiladi.
+
+## Yadro zarbalari
+
+5 yulduz va quvvatga ulangan strategik markaz kerak. G menyusidagi **Yadro bombasi** yoki strategik markazdagi ☢ tugmasini bosib, ko‘rinib turgan hududni tanlang. Qizil doira va minimapdagi belgi yaqinlashayotgan zarba haqida ogohlantiradi. Markazdan uzoqlashgan sari zarar pasayadi. O‘z qo‘shiningiz va sheriklaringiz zarar ko‘rmaydi. Raqamlar o‘yin birliklarida berilgan.
+
+| Armiya | Nomi | Radius | Asosiy zarar | Kutish | Ta’sir |
+| --- | --- | ---: | ---: | ---: | --- |
+| USA Air Force | Skyburst | 260 | 1280 | 4 s | Havodagi nishonlarga +60% zarar |
+| USA Standard | Liberty | 295 | 1440 | 6 s | Keng hududga bir martalik zarba |
+| USA Laser | Prism Nova | 225 | 1650 | 5 s | Texnikani 7 soniyaga o‘chiradi |
+| USA Superweapon | Zenith | 310 | 1330 | 5 s | 2 soniyadan keyin ikkinchi to‘lqin |
+| China Standard | Jade Sun | 290 | 1320 | 6 s | Binolarga +30% zarar |
+| China Tank | Iron Dragon | 275 | 1290 | 5 s | Yer texnikasiga +70% zarar |
+| China Infantry | Red Dawn | 355 | 990 | 5 s | Piyodalarga ikki baravar zarar |
+| China Nuclear | Black Sun | 330 | 1540 | 7 s | 5 soniya davomida qo‘shimcha zarar |
+| GLA Standard | Dune Star | 295 | 1250 | 5 s | 3 soniyadan keyin ikkinchi to‘lqin |
+| GLA Toxin | Venom | 310 | 1090 | 6 s | 6 soniya zaharli bulut qoladi |
+| GLA Stealth | Nightfall | 240 | 1390 | 3 s | Qisqa ogohlantirish, 4 soniya EMP |
+| GLA Demolition | Rift | 255 | 1730 | 6 s | Markazda qo‘shimcha 440 zarar |
 
 ## 3D arsenal
 

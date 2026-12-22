@@ -285,3 +285,38 @@ for(const [t,field,name] of [[23,3,'tank'],[12,9,'fighter']]){
   assert.ok(m.snapshot(1).units[0].h<hq.h)
  })
 }
+
+test('Nuclear powers require rank, center, cooldown and vision and share the strategic timer',()=>{
+ for(let army=0;army<12;army++){
+  const m=start([{...pair[0],army},pair[1]])
+  const enemy=()=>m.snapshot(1).units[0]
+  const {x,y}=enemy(),p={x,y}
+  const strike=()=>m.action(0,{kind:'power',t:8,p})
+  assert.match(strike(),/darajasi/)
+  // Seed the local engine fixture with enough XP for rank five.
+  m.snapshot(0).teams[0].xp=760
+  assert.match(strike(),/markaz/)
+  const builder=m.snapshot(0).units[1]
+  m.action(0,{kind:'build',ids:[builder.id],p:{x:332,y:900},t:32})
+  step(m,800)
+  const team=m.snapshot(0).teams[0]
+  assert.ok(team.ability[8]>40)
+  assert.match(strike(),/tayyor/)
+  step(m,Math.ceil((team.ability[8]-m.snapshot(0).time)*20)+1)
+  assert.match(strike(),/razvedka/)
+  const aim={x:p.x-440,y:p.y}
+  m.action(0,{kind:'power',t:0,p:aim});step(m,2)
+  const before=enemy().h
+  assert.equal(strike(),undefined)
+  const e=m.snapshot(1).events.find(v=>v.type==='nuke')
+  assert.equal(e.army,army)
+  assert.equal(new Set(team.ability.slice(4)).size,1)
+  assert.match(strike(),/tayyor/)
+  assert.ok(m.action(0,{kind:'power',t:4,p}))
+  step(m,20*e.life-1)
+  assert.equal(enemy().h,before)
+  step(m,3)
+  assert.ok(enemy().h<before)
+  assert.ok(m.snapshot(0).events.some(v=>v.type==='cloud'))
+ }
+})

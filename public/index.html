@@ -371,15 +371,15 @@ function model(t,f=0,a=0,bank=0,unit={}){
 let units,sel,money,time,mode,cd,events,parts,scars,pause,end,msg,until,drag,raid,nextAI,keys={},mouse={x:0,y:0},audio,muted=false,blocks,seen,marker
 function sound(kind){
  if(!audio||muted)return
- let t=audio.currentTime,d=[.13,.28,1,3][kind],g=audio.createGain(),s
+ let t=audio.currentTime,d=[.13,.28,1,3,3.5][kind],g=audio.createGain(),s
  if(kind===0){s=audio.createOscillator();s.frequency.value=590}
  else{
  s=audio.createBufferSource();let a=audio.createBuffer(1,Math.ceil(audio.sampleRate*d),audio.sampleRate),b=a.getChannelData(0)
  for(let i=0;i<b.length;i++)b[i]=Math.random()*2-1
- s.buffer=a;let f=audio.createBiquadFilter();f.frequency.value=[0,1300,500,140][kind];f.frequency.exponentialRampToValueAtTime(kind===3?2200:70,t+d*.68);f.frequency.exponentialRampToValueAtTime(90,t+d);s.connect(f);f.connect(g)
+ s.buffer=a;let f=audio.createBiquadFilter();f.frequency.value=[0,1300,500,140,320][kind];f.frequency.exponentialRampToValueAtTime(kind===3?2200:70,t+d*.68);f.frequency.exponentialRampToValueAtTime(90,t+d);s.connect(f);f.connect(g)
  }
  if(!kind)s.connect(g)
- g.gain.value=[.04,.34,.69,.04][kind];if(kind===3)g.gain.exponentialRampToValueAtTime(.48,t+1.6)
+ g.gain.value=[.04,.34,.69,.04,.88][kind];if(kind===3)g.gain.exponentialRampToValueAtTime(.48,t+1.6)
  g.gain.exponentialRampToValueAtTime(.001,t+d);g.connect(audio.destination);s.start();s.stop(t+d)
 }
 function grid(){
@@ -623,6 +623,7 @@ function tick(dt){
  for(let e of events){
  if(e.lock?.h>0)e.p={x:e.lock.x,y:e.lock.y}
  e.life-=dt
+ if(e.i===8){advanceNuke(e);continue}
  if(e.life<=0){
  if(e.type==='drop'){let pos=free(e.p);spawn(14,e.f,pos.x,pos.y)}
  else if(e.type==='emp'){for(let v of units)if(!infantry(v)&&!allies(v.f,e.f)&&D(v,e.p)<e.r)v.disabled=time+22}
@@ -837,6 +838,7 @@ function mini(){
  rect(u.x-radius,u.y-radius,2*radius,2*radius,u.t==null?gold:colors[u.f])
  }
  for(let p of oil)oval(p.x,p.y,39,39,colors[p.owner]||grey)
+ for(const e of events)if(e.type==='nuke')ring(e.p.x,e.p.y,e.r,e.r,'#ff4539',40)
  let a=teams[0]?.warning
  if(a&&time-a.at<6)ring(a.x,a.y,125+sin(time*9)*39,125+sin(time*9)*39,'#ff4840',38)
  if(signal&&signal.until>performance.now())ring(signal.x,signal.y,165,165,mint,34)
@@ -1153,8 +1155,57 @@ function launch(u,b,e){
 }
 
 const thresholds=[0,100,260,480,760]
-const abilities=['Razvedka','Artilleriya','A-10','Desant','Ballistik raketa','Orbital lazer','EMP','Bombardimonchi']
-const locks=[1,2,3,4,5,5,5,5]
+const abilities=['Razvedka','Artilleriya','A-10','Desant','Ballistik raketa','Orbital lazer','EMP','Bombardimonchi','Yadro bombasi']
+const locks=[1,2,3,4,5,5,5,5,5]
+// Faction-specific strategic strikes. Distances and damage use game units.
+const nuclearArms=[
+ ['Skyburst','#68dcff',260,1280,4,'Havodagi nishonlarga +60% zarar'],
+ ['Liberty','#4eafff',295,1440,6,'Keng hududga bir martalik zarba'],
+ ['Prism Nova','#37faff',225,1650,5,'Texnikani 7 soniyaga o‘chiradi'],
+ ['Zenith','#ce93ff',310,1330,5,'2 soniyadan keyin ikkinchi to‘lqin'],
+ ['Jade Sun','#ffa664',290,1320,6,'Binolarga +30% zarar'],
+ ['Iron Dragon','#ffb52e',275,1290,5,'Yer texnikasiga +70% zarar'],
+ ['Red Dawn','#ff725d',355,990,5,'Piyodalarga ikki baravar zarar'],
+ ['Black Sun','#ffdc45',330,1540,7,'5 soniya davomida qo‘shimcha zarar'],
+ ['Dune Star','#ff9553',295,1250,5,'3 soniyadan keyin ikkinchi to‘lqin'],
+ ['Venom','#9fee57',310,1090,6,'6 soniya zaharli bulut qoladi'],
+ ['Nightfall','#87a1ff',240,1390,3,'Qisqa ogohlantirish, 4 soniya EMP'],
+ ['Rift','#ff553b',255,1730,6,'Markazda qo‘shimcha 440 zarar']
+].map(([name,color,r,d,delay,tip])=>({name,color,r,d,delay,tip}))
+const nukeOf=f=>nuclearArms[faction(f)]
+const abilityName=(f,i)=>i===8?'☢ '+nukeOf(f).name:abilities[i]
+function nuclearHit(e,first){
+ const {army:a,p,r,d,f}=e
+ if(first){sound(4);boom(p,r,0,f)}
+ for(const u of units){
+  if(u.h<=0||allies(f,u.f))continue
+  const distance=Math.max(0,D(u,p)-u.r*.7)
+  if(distance>=r)continue
+  let damage=d
+  if(first){
+   if(a===0&&u.air)damage*=1.6
+   if(a===4&&u.base)damage*=1.3
+   if(a===5&&!u.base&&!u.air&&!infantry(u))damage*=1.7
+   if(a===6&&infantry(u))damage*=2
+   if(a===11&&distance<r*.4)damage+=440
+   if((a===2||a===10)&&!infantry(u)&&!u.base)u.disabled=Math.max(u.disabled||0,time+(a===2?7:4))
+  }else damage=({3:390,7:64,8:420,9:110})[a]
+  harm(u,f,damage*(1-.45*(distance/r)**2))
+ }
+}
+function advanceNuke(e){
+ if(e.type==='nuke'){
+  if(e.life>0)return
+  nuclearHit(e,true)
+  e.type='cloud';e.life=e.total=7
+  e.interval=e.army===3?2:e.army===8?3:1
+  e.pulses=({3:1,7:5,8:1,9:6})[e.army]||0
+  e.next=e.total-e.interval
+ }else if(e.pulses&&e.life<=e.next){
+  nuclearHit(e,false);e.next-=e.interval;e.pulses--
+ }
+}
+
 const rank=t=>thresholds.filter(x=>(t.xp||0)>=x).length
 const arm=u=>teams[u.f]?.army??0
 const grade=u=>Math.min(3,Math.floor((u.vet||0)/3))
@@ -1166,7 +1217,7 @@ function initField(){
  for(let p of docks)p.stock=42000
  oil=[[.24,.37],[.74,.62],[.29,.68],[.69,.31]].map(([a,b])=>({...free({x:MW*a,y:MH*b}),owner:-1,capture:0,pay:0,oil:true}))
  bridges=config[2]===1?[560,1120,1616].map(y=>({x:1518+65*sin(y/245),y,broken:false})):[]
- teams.forEach((t,f)=>{t.xp=0;t.ability=Array(8).fill(0);t.army??=f%12;if(onlineMatch)t.cool=t.cool.map(v=>v*cooldown(f));else if(!f)cd=cd.map(v=>v*cooldown(f));t.tech[3]=0;t.tech[4]=0})
+ teams.forEach((t,f)=>{t.xp=0;t.ability=Array(abilities.length).fill(0);t.army??=f%12;if(onlineMatch)t.cool=t.cool.map(v=>v*cooldown(f));else if(!f)cd=cd.map(v=>v*cooldown(f));t.tech[3]=0;t.tech[4]=0})
 }
 function formationPoint(p,i,count,form){
  if(!form)return offset(p,i)
@@ -1221,7 +1272,7 @@ function updateBridge(b,broken){
 }
 function useAbility(f,i,p){
  const t=teams[f]
- if(!Number.isInteger(i)||i<0||i>7||!p||t.dead)return 'Buyruq bekor qilindi'
+ if(!Number.isInteger(i)||i<0||i>=abilities.length||!p||t.dead)return 'Buyruq bekor qilindi'
  if(rank(t)<locks[i])return 'General darajasi yetmaydi'
  if(t.ability[i]>time)return 'Zarba hali tayyor emas'
  if(i>=4&&(!units.some(u=>u.f===f&&u.t===32&&!u.construction&&u.h>0)||t.energy<0))return 'Faol strategik markaz kerak'
@@ -1233,13 +1284,18 @@ function useAbility(f,i,p){
  else if(i===3){for(let n=0;n<5;n++)events.push({type:'drop',p:offset(p,n),life:3+n*.3,total:3+n*.3,f})}
  else{
   bulletin={f,i,at:time,p}
+  if(i===8){
+   const {delay,r,d}=nukeOf(f)
+   events.push({type:'nuke',army:t.army,f,i,p:{x:p.x,y:p.y},life:delay,total:delay,r,d})
+  }else{
   const count=[1,9,1,13][i-4]
   for(let n=0;n<count;n++){
    const life=4+n*.32
    events.push({type:['ballistic','laser','emp','carpet'][i-4],f,i,life,total:life,p:i===7?{x:clamp(p.x+(n-6)*36,1,MW-1),y:p.y}:p,r:[235,95,255,81][i-4],d:[1220,135,0,390][i-4]})
   }
+  }
  }
- if(i>=4)for(let j=4;j<=7;j++)t.ability[j]=time+300*cooldown(f)
+ if(i>=4)for(let j=4;j<abilities.length;j++)t.ability[j]=time+300*cooldown(f)
  else t.ability[i]=time+[55,90,65,125][i]*cooldown(f)
 }
 function tactics(f,kind,p,u,arg){
@@ -1403,7 +1459,10 @@ function think(f,s){
  if(s.energy<2&&own.filter(v=>v.t===15).length<3)need=15
  if(rank(s)===5&&get(32)){
  let target=closest(hq,units.filter(v=>v.base&&!allies(f,v.f)&&canSee(f,v)))
- if(target)useAbility(f,4+s.cycle%4,{x:target.x,y:target.y})
+ if(target){
+  const choice=s.strikes||0
+  if(!useAbility(f,choice%2===0?8:4+(choice>>1)%4,{x:target.x,y:target.y}))s.strikes=choice+1
+ }
  }
  if(dozer&&!site&&need&&money[f]>=price(need,f)&&expand(hq,need))money[f]-=price(need,f)
  let store=get(2)
@@ -1502,7 +1561,18 @@ function commands(u){
  if(u.t===32&&list.length){
   txt('Xaritani ochish  •  $5 000',x+126,y+18,14,mint)
   txt('Mashina orqali yoqiladi',x+126,y+41,13,grey)
-  txt('Maxsus zarbalar uchun G ni bosing',x,y+92,14,grey)
+ }
+ if(u.t===32){
+  const n=nukeOf(u.f),state=nukeStatus(u.f)
+  if(!list.length){
+   txt(n.tip,x,y+17,14,mint)
+   txt('Boshqa maxsus zarbalar  ·  G',x,y+42,13,grey)
+  }
+  label(x,y+68,354,47,'☢  '+n.name+'   /   '+(state||'Yadro zarbasi'),()=>{
+   if(state)return notify(state)
+   choose('power',8)
+  },!state,state?grey:n.color)
+  return
  }
  if(list.length)return
  if(u.t===21){
@@ -1557,7 +1627,7 @@ function restore(){
  for(const u of all)u.h=u.h/hp[u.t]*health(u)
  }
  yaw=data.yaw??-.32;tilt=data.tilt??.88;settings=config.slice();units=all;landscape();posts=data.posts||posts;seed=data.seed;setPalette(config[4]||0);bulletin=null
- teams.forEach((t,i)=>{t.ability??=Array(8).fill(0);t.xp??=0;t.army??=i%12;t.side??=i;t.tech[3]??=0;t.tech[4]??=0})
+ teams.forEach((t,i)=>{t.ability??=Array(abilities.length).fill(0);t.ability[8]??=Math.max(0,...t.ability.slice(4));t.xp??=0;t.army??=i%12;t.side??=i;t.tech[3]??=0;t.tech[4]??=0})
  oil=data.oil||[];mines=data.mines||[];bridges=data.bridges||[];for(let b of bridges)updateBridge(b,b.broken)
  docks.forEach((v,i)=>v.stock=data.stock?.[i]??42000);grid();vision();sel=[];parts=[];pending=drag=marker=null;menu=end=info='';page=mode=until=0;fresh=false;z=Math.max(z,W/MW,V/MH);center(X+W/2/z,Y+V/2/z);pause=false;notify('Jang yuklandi')
  }catch(e){info='Saqlangan jangni ochib bo‘lmadi'}
@@ -2518,6 +2588,7 @@ function acceptState(m){
  sel=sel.filter(u=>units.includes(u)&&!u.f)
  if(!sel.length&&mode!==7&&mode!==8)mode=0
  posts=m.posts.map(p=>({...p,owner:swap(p.owner),challenger:swap(p.challenger)}))
+ if(!entering&&m.events.some(e=>e.type==='cloud'&&e.total-e.life<time-oldTime))sound(4)
  events=m.events.map(e=>({...e,f:swap(e.f)}));marks=m.marks;scars=m.scars
  if(!entering&&scars.some(p=>p.born>oldTime))sound(2)
  if(!entering&&events.some(e=>e.type==='jet'&&e.total-e.life<time-oldTime))sound(3)
@@ -2639,6 +2710,14 @@ function openPanel(title){
  if(!ops.open)ops.showModal()
 }
 el('opsClose').onclick=()=>ops.close()
+function nukeStatus(f){
+ const team=teams[f]
+ if(rank(team)<5)return '★ 5 daraja kerak'
+ if(!units.some(u=>u.f===f&&u.t===32&&u.h>0&&!u.construction))return 'Strategik markaz kerak'
+ if(team.energy<0)return 'Quvvat yetishmaydi'
+ const left=Math.ceil(team.ability[8]-time)
+ return left>0?left+' s':''
+}
 function dashboard(){
  if(spectating)return
  const team=teams[0],level=rank(team)
@@ -2647,11 +2726,17 @@ function dashboard(){
  tag(panel,'h3','GENERAL BUYRUQLARI')
  let g=tag(panel,'div','','tiles')
  abilities.forEach((a,i)=>{
+  if(i===8){
+   const n=nukeOf(0),status=nukeStatus(0)
+   const btn=press(g,'☢  Yadro bombasi   /   '+n.name+'   ·   '+(status||'Tayyor'),()=>choose('power',8),!status,n.tip+'   ·   Radius '+n.r+'   ·   Zarar '+n.d+'   ·   '+n.delay+' s')
+   btn.style.gridColumn='1 / -1';btn.style.borderLeft='4px solid '+n.color;btn.disabled=!!status
+   return
+  }
   let left=Math.ceil(Math.max(0,(team.ability?.[i]||0)-time,i===1?cd[1]:i===2?cd[0]:0))
   let lock=level<locks[i]?'★ '+locks[i]:left?left+' s':i>=4&&(!units.some(u=>!u.f&&u.t===32&&!u.construction)||team.energy<0)?'Markaz kerak':'Tayyor'
   press(g,a,()=>choose('power',i),lock==='Tayyor',lock).disabled=lock!=='Tayyor'
  })
- tag(panel,'p','Strategik markazni Dozerning 3-bo‘limidan quring. To‘rtta superqurol uchun umumiy kutish vaqti 5 daqiqa.')
+ tag(panel,'p','Strategik markazni quruvchining 3-bo‘limidan quring. Beshta superqurol uchun umumiy kutish vaqti '+300*cooldown(0)+' soniya.')
  tag(panel,'h3','SAFLANISH')
  g=tag(panel,'div','','tiles')
  ;['Guruh','Qator','Ustun','Pona'].forEach((a,i)=>press(g,a,()=>{formation=i;dashboard()},formation===i))
@@ -2700,18 +2785,88 @@ function battlefieldUI(){
  }
  if(activeTool){
  rect(W/2-220,B-57,440,38,'#0c1921ee',gold)
- txt((activeTool.kind==='power'?abilities[activeTool.t]:({mine:'Mina',signal:'Signal',bridge:'Ko‘prik'})[activeTool.kind])+'  •  Joyni tanlang  ·  Esc',W/2,B-38,15,gold,'center')
+ txt((activeTool.kind==='power'?abilityName(0,activeTool.t):({mine:'Mina',signal:'Signal',bridge:'Ko‘prik'})[activeTool.kind])+'  •  Joyni tanlang  ·  Esc',W/2,B-38,15,gold,'center')
  }
  if(t.warning&&time-t.warning.at<5&&t.warning.at>alarms){
   alarms=t.warning.at;radioTone(true);notify('Baza hujum ostida!')
  }
  if(bulletin&&time-bulletin.at<5&&bulletin.at!==lastBroadcast){
- lastBroadcast=bulletin.at;popup((teams[bulletin.f]?.name||'AI')+' · '+(bulletin.i<0?'Strategik markaz qurildi':abilities[bulletin.i]))
+ if(bulletin.i===8)radioTone(true)
+ lastBroadcast=bulletin.at;popup((teams[bulletin.f]?.name||'AI')+' · '+(bulletin.i<0?'Strategik markaz qurildi':abilityName(bulletin.f,bulletin.i)))
  }
 }
 function screenPoint(p,h=0){
  return three?project(p.x,p.y,h):{x:(p.x-X)*z,y:56+(p.y-Y)*z,s:z}
 }
+function nuclearRing(p,r,color,width=2){
+ c.beginPath()
+ for(let j=0;j<=64;j++){
+  const q=T*j/64,v=screenPoint({x:p.x+r*cos(q),y:p.y+r*sin(q)},4)
+  if(j)c.lineTo(v.x,v.y);else c.moveTo(v.x,v.y)
+ }
+ c.strokeStyle=color;c.lineWidth=width;c.stroke()
+}
+function nuclearOverlay(e){
+ const n=nuclearArms[e.army],a=screenPoint(e.p),color=n.color
+ if(e.type==='nuke'){
+  nuclearRing(e.p,e.r,'#ff604b',3)
+  nuclearRing(e.p,e.r*e.life/e.total,color,2)
+  rect(a.x-91,a.y-17,182,34,'#1b1112ed','#ff604b')
+  txt('☢  '+n.name+'  ·  '+Math.ceil(e.life)+' s',a.x,a.y,16,white,'center')
+  if(e.life<1.5){
+   const y=a.y-e.life*V*.85
+   line(color,6,a.x,y,a.x,y-75);line(white,3,a.x,y,a.x,y-48)
+   fade(a.x,y,30,'#fffed9',color+'00')
+  }
+  return
+ }
+ const t=e.total-e.life,scale=Math.min(2,a.s||1),R=e.r*scale
+ if(a.x<-R||a.x>W+R||a.y<-R||a.y>H+R*2)return
+ c.save()
+ const fadeOut=Math.min(1,e.life/2),rise=1-Math.exp(-t*1.12)
+ for(const start of [0,...(e.army===3?[2]:e.army===8?[3]:[])]){
+  const q=t-start
+  if(q>=0&&q<1.5){
+   c.globalAlpha=1-q/1.5
+   nuclearRing(e.p,e.r*(1-(1-q/1.5)**3),color,7)
+   fade(a.x,a.y,R*1.25,'#fff9db',color+'00')
+  }
+ }
+ c.globalAlpha=.55*fadeOut
+ fade(a.x,a.y,R,color,color+'00')
+ const puff=(x,y,r,hot)=>{
+  const g=c.createRadialGradient(x-r*.24,y-r*.28,0,x,y,r)
+  g.addColorStop(0,hot?'#fffbd4':'#9c9488')
+  g.addColorStop(.36,hot?color:'#615d5b')
+  g.addColorStop(.78,hot?'#b4481ed9':'#353238e8')
+  g.addColorStop(1,'#30292100')
+  oval(x,y,r,r,g)
+ }
+ c.globalAlpha=.94*fadeOut
+ const top=a.y-R*.71*rise
+ for(let i=0;i<15;i++){
+  const q=(i/15+t*.24)%1
+  puff(a.x+sin(q*10+t)*R*.04,a.y+(top-a.y)*q,R*(.105+.085*q),t<2.4&&i%3!==0)
+ }
+ for(let i=0;i<66;i++){
+  const angle=i*2.4+t*.13,r=R*rise*.48*Math.sqrt(i/66)
+  puff(a.x+cos(angle)*r,top+sin(angle)*r*.35-R*rise*.1,R*(.135+.065*sin(i*23+t))*rise+.1,t<1.65+sin(i)*.8||e.army===9&&i%4===0)
+ }
+ // Expanding dust and glowing debris drift out from the impact.
+ for(let i=0;i<50;i++){
+  const angle=i*2.4,spread=R*(.63+.11*sin(i*34))*rise
+  c.globalAlpha=.36*fadeOut
+  puff(a.x+cos(angle)*spread,a.y+sin(angle)*spread*.56,1+R*.11*rise,false)
+  if(t<2.6){
+   const q=t/2.6,reach=R*(.36+.62*(.5+.5*sin(i*74)))*Math.sqrt(q)
+   const dx=cos(angle)*reach,dy=sin(angle)*reach*.65-R*.5*sin(q*PI)
+   c.globalAlpha=1-q
+   line(i%2?'#fff4ad':color,1.8,a.x+dx,a.y+dy,a.x+dx*.92,a.y+dy*.92)
+  }
+ }
+ c.restore()
+}
+
 function overlays(){
  c.save();c.beginPath();c.rect(0,56,W,V);c.clip()
  if(!spectating&&!replay){
@@ -2736,7 +2891,12 @@ function overlays(){
  for(let p of docks)if(visible(p)){let a=screenPoint(p,75);if(a.y>65)txt('$'+p.stock,a.x,a.y-21,13,white,'center')}
  for(let m of mines)if(allies(0,m.f)||spectating){let a=screenPoint(m);ring(a.x,a.y,10,7,'#ff8568');txt('!',a.x,a.y,12,white,'center')}
  for(let b of bridges)if(b.broken&&visible(b)){let p=screenPoint(b);txt('✕  Ko‘prik buzilgan',p.x,p.y,15,'#ff9a80','center')}
+ if(activeTool?.kind==='power'&&activeTool.t===8&&mouse.y>56&&mouse.y<B){
+  const p=world(mouse)
+  nuclearRing(p,nukeOf(0).r,visible(p)?gold:'#ff6157',3)
+ }
  for(let e of events){
+ if(e.i===8){nuclearOverlay(e);continue}
  if(!visible(e.p))continue
  let a=screenPoint(e.p)
  if(e.type==='drop'){
@@ -2776,7 +2936,7 @@ function recordHistory(){
  if(menu==='setup'||pause||entering||replay||counted)return
  if(time-lastShot>=interval||end){
   lastShot=time
-  tape.push({time,x:X+W/2/z,y:Y+V/2/z,z,yaw,tilt,night,units:units.map(v=>[v.id,v.t,v.f,v.x,v.y,v.a,v.h,v.construction,v.body,v.alt,v.bank,v.air,v.base,v.open,v.sight,v.scan]),posts:posts.map(p=>({...p})),scars:scars.slice(-12),shots:events.map(e=>({type:e.type,p:{...e.p},life:e.life,total:e.total,x:e.x,y:e.y,from:e.from,missile:e.missile,f:e.f}))})
+  tape.push({time,x:X+W/2/z,y:Y+V/2/z,z,yaw,tilt,night,units:units.map(v=>[v.id,v.t,v.f,v.x,v.y,v.a,v.h,v.construction,v.body,v.alt,v.bank,v.air,v.base,v.open,v.sight,v.scan]),posts:posts.map(p=>({...p})),scars:scars.slice(-12),shots:events.map(e=>({type:e.type,i:e.i,army:e.army,r:e.r,p:{...e.p},life:e.life,total:e.total,x:e.x,y:e.y,from:e.from,missile:e.missile,f:e.f}))})
   if(tape.length>1500){tape=tape.filter((_,i)=>!(i%2));interval*=2}
  }
  if(end){
@@ -2807,6 +2967,9 @@ function drawReplay(){
  units=frame.units.map(([id,t,f,x,y,a,h,construction,body,alt,bank,air,base,open,sight,scan])=>({id,t,f,x,y,a,h,construction,body,alt,bank,air,base,open,sight,scan,r:rad[t],queue:[]}))
  seen=units.filter(v=>spectating||allies(0,v.f));center(frame.x,frame.y)
  if(three)render3D();else{at(-X*z,56-Y*z,z);scene();c.restore()}
+ c.save();c.beginPath();c.rect(0,56,W,V);c.clip()
+ for(const e of events)if(e.i===8)nuclearOverlay(e)
+ c.restore()
  rect(0,0,W,56,'#101a20');txt('▶   JANG TAKRORI     '+clock(time)+'   /   '+clock(tape.at(-1).time),20,28,18,gold)
  rect(0,B,W,H-B,'#101a20');mini()
  }finally{
