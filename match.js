@@ -101,6 +101,7 @@ export function createBattle(players,options){
   const data=units.filter(allowed).map(u=>{
    let {id,t,f:owner,x,y,a,body,bank,alt,h,construction,flash,dust,open,loaded}=u
    let v={scan:u.scan,ammo:u.ammo,vet:u.vet,disabled:u.disabled,id,t,f:owner,x,y,a,body,bank,alt,h,construction,flash,dust,open,loaded}
+   if(owner===f&&u.t===1)v.duty=builderDuty(u)
    if(owner===f)Object.assign(v,{goal:u.dest&&{x:u.dest.x,y:u.dest.y},queue:u.queue,timer:u.timer,rally:u.rally,guard:u.guard,cash:u.cash,fuel:u.fuel,cargo:u.cargo?.length,home:u.home?.id})
    return v
   })

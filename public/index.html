@@ -433,6 +433,13 @@ function route(u,p){
  u.path=[];while(best!==start){u.path.push(node(best));best=prev[best]}
  u.repath=.65
 }
+function builderDuty(u){
+ if(u.disabled>time)return 'O‘chiq'
+ if(u.job?.construction&&u.job.h>0)return 'Qurmoqda'
+ if(u.work)return 'Ta’mir'
+ if(u.dest||u.todo?.length)return 'Yo‘lda'
+ return 'Bo‘sh'
+}
 function offset(p,i,step=43){
  let a=i*2.4,r=step*Math.sqrt(i)
  return {x:clamp(p.x+r*cos(a),16,MW-16),y:clamp(p.y+r*sin(a),16,MH-16)}
@@ -837,6 +844,13 @@ function mini(){
  if(u.f!=null&&allies(0,u.f))rect(u.x-radius-10,u.y-radius-10,2*radius+20,2*radius+20,u.f?mint:white)
  rect(u.x-radius,u.y-radius,2*radius,2*radius,u.t==null?gold:colors[u.f])
  }
+ if(!spectating&&!replay)for(const u of units)if(!u.f&&u.t===1){
+  const r=MW/w*5
+  poly('#0b1219',u.x,u.y-r,u.x+r,u.y,u.x,u.y+r,u.x-r,u.y)
+  const k=r*.72
+  poly(gold,u.x,u.y-k,u.x+k,u.y,u.x,u.y+k,u.x-k,u.y)
+  if(u.id===focusId&&time<focusUntil)ring(u.x,u.y,r*2,r*2,white,MW/w*1.5)
+ }
  for(let p of oil)oval(p.x,p.y,39,39,colors[p.owner]||grey)
  for(const e of events)if(e.type==='nuke')ring(e.p.x,e.p.y,e.r,e.r,'#ff4539',40)
  let a=teams[0]?.warning
@@ -850,6 +864,95 @@ function mini(){
  oval(camX,camY,21,21,gold)
  }else c.strokeRect(X,Y,W/z,V/z);c.restore()
 }
+// Selection shortcuts act only on live units owned by the local seat.
+const ownedType=t=>units.filter(v=>v.f===0&&v.t===t&&v.h>0&&!v.inside&&!v.base)
+const workerState=u=>netPlay?u.duty??(u.goal?'Yo‘lda':'Bo‘sh'):builderDuty(u)
+const idleWorker=u=>workerState(u)==='Bo‘sh'
+const selectKey=/Mac|iPhone|iPad|iPod/.test(navigator.platform)?'⌘ A':'Ctrl+A'
+let lastBuilder=0,workerPage=0,focusId=0,focusUntil=0
+function takeSelection(list){
+ mode=page=until=0;origin=activeTool=drag=orbitDrag=null
+ sel=list
+ radioAck()
+}
+function locateUnit(u){
+ center(u.x,u.y)
+ focusId=u.id;focusUntil=time+1.6
+}
+function focusBuilder(u){
+ if(!u||u.h<=0||!units.includes(u))return
+ takeSelection([u]);locateUnit(u);lastBuilder=u.id
+ workerPage=Math.floor(ownedType(1).indexOf(u)/4)
+}
+function findBuilder(idle=false){
+ const workers=ownedType(1)
+ if(!workers.length){
+  const hq=units.find(v=>!v.f&&!v.t&&v.h>0)
+  if(hq){takeSelection([hq]);locateUnit(hq)}
+  return notify('Dozer qolmadi. Bosh binodan quruvchi chiqaring')
+ }
+ const list=idle?workers.filter(idleWorker):workers
+ if(!list.length)return notify('Hamma dozerlar band')
+ const current=sel.length===1&&sel[0].id===lastBuilder?lastBuilder:0
+ focusBuilder(list[(list.findIndex(v=>v.id===current)+1)%list.length])
+}
+function selectMatching(){
+ const first=sel[0]
+ if(!first||first.base||first.f)return notify('Avval texnika yoki piyodani tanlang')
+ const list=ownedType(first.t)
+ if(!list.length)return
+ const index=list.indexOf(first)
+ if(index>0){list.splice(index,1);list.unshift(first)}
+ takeSelection(list)
+ notify(titleOf(first.t)+'  ·  '+list.length+' ta tanlandi')
+}
+function builderBar(y){
+ const workers=ownedType(1),idle=workers.filter(idleWorker).length
+ const chosen=sel.length===1&&sel[0].t===1
+ const x=16,w=171
+ btn(x,y,w,52,()=>findBuilder(),chosen)
+ rect(x+1,y+1,4,50,workers.length?gold:'#ff7856')
+ if(!portrait(1,0,x+33,y+26,53,44)){at(x+33,y+26,.75);model(1,0,-.48);c.restore()}
+ txt('DOZER',x+62,y+17,13,gold)
+ txt(workers.length?workers.length+' ta':'Yo‘q',x+62,y+36,15,white)
+ rect(x+136,y+13,24,25,'#09131b','#64727a');txt('B',x+148,y+26,14,white,'center')
+ if(!workers.length){
+  label(x,y+55,w,31,'Bosh binoga o‘tish',()=>findBuilder(),false,gold)
+ }else{
+  btn(x,y+55,w,31,()=>findBuilder(true))
+  oval(x+15,y+70,4,4,idle?mint:grey)
+  txt('Bo‘sh  '+idle,x+28,y+71,14,idle?mint:grey)
+  txt('[ I ]',x+148,y+71,13,white,'center')
+ }
+}
+function unitPanel(u,x){
+ const list=ownedType(u.t),count=list.length
+ const workers=u.t===1
+ txt(workers?'QURUVCHILAR':'BIRLIK TANLASH',x,B+29,13,gold)
+ btn(x,B+45,254,37,selectMatching)
+ txt('Hammasini tanlash  ·  '+count,x+10,B+64,14,white)
+ txt(selectKey,x+244,B+64,14,mint,'right')
+ if(workers){
+  const pages=Math.ceil(count/4)
+  if(workerPage>=pages||workerPage<0)workerPage=0
+  if(pages>1)label(x+152,B+9,102,31,(workerPage+1)+' / '+pages+'   →',()=>workerPage=(workerPage+1)%pages)
+  list.slice(workerPage*4,workerPage*4+4).forEach((v,j)=>{
+   const a=x+j%2*129,b=B+87+Math.floor(j/2)*40,active=sel.includes(v)
+   btn(a,b,125,37,()=>focusBuilder(v),active)
+   txt('#'+(workerPage*4+j+1),a+8,b+15,13,gold)
+   txt(workerState(v),a+116,b+15,12,idleWorker(v)?mint:white,'right')
+   rect(a+7,b+28,111,3,'#0c1619')
+   rect(a+7,b+28,111*v.h/health(v),3,v.h<health(v)*.3?'#ff7454':mint)
+  })
+ }else{
+  label(x,B+88,254,36,'Keyingi birlik   →',()=>{
+   const next=list[(list.indexOf(u)+1)%count]
+   if(next){takeSelection([next]);locateUnit(next)}
+  })
+  txt('O‘ng tugma   Harakat / hujum',x,B+149,14,grey)
+ }
+}
+
 function hud(){
  buttons=[]
  rect(0,0,W,56,ramp(0,0,0,56,'#243038','#0b141b'));rect(0,54,W,2,'#a88043')
@@ -883,10 +986,14 @@ function hud(){
  if(u){
  rect(279,B+50,115,103,'#1e2d33','#42565f')
  if(!portrait(u.t,u.f,337,B+103,115,100)){at(337,B+103,u.base?.55:u.air?.9:u.t===14?2.3:1.38);model(u.t,0,-.56);c.restore()}
- txt(armies[arm(u)],409,B+46,12,mint);txt(sel.length>1?sel.length+' ta birlik':titleOf(u.t,u.f),409,B+69,18)
- if(!u.queue.length)txt(u.h>0?Math.ceil(u.h)+' / '+health(u)+' HP':'',409,B+99,14,grey)
- rect(409,B+116,161,7,'#34474b');rect(409,B+116,161*u.h/health(u),7,mint)
- if(!u.queue.length&&weapons[u.t]){
+ const group=sel.length>1,same=group&&sel.every(v=>v.t===u.t)
+ txt(armies[arm(u)],409,B+46,12,mint)
+ txt(group?(same?titleOf(u.t)+'  × '+sel.length:sel.length+' ta birlik'):titleOf(u.t,u.f),409,B+69,same?16:18)
+ const current=group?sel.reduce((n,v)=>n+v.h,0):u.h
+ const maximum=group?sel.reduce((n,v)=>n+health(v),0):health(u)
+ if(!u.queue.length)txt(current>0?Math.ceil(current)+' / '+maximum+' HP':'',409,B+99,14,grey)
+ rect(409,B+116,161,7,'#34474b');rect(409,B+116,161*current/maximum,7,mint)
+ if(!u.queue.length&&weapons[u.t]&&(!group||same)){
  const [range,dmg,delay,min]=weapon(u)
  txt('Masofa  '+(min?min+'–':'')+range,409,B+137,13,gold)
  txt('Zarar  '+(u.t===22?dmg+' × askar':dmg)+'  /  '+delay+' s',409,B+154,13,white)
@@ -895,7 +1002,7 @@ function hud(){
  }else txt('Texnikani tanlang',279,B+91,18)
  commands(u)
  let x=W-282
- if(u?.base)management(u,x);else{txt(spectating?'KUZATUVCHI':netPlay?'JAMOA '+(teams[0].side+1):'VAZIFA',x,B+29,13,gold);txt('Dushman bazalarini',x,B+61,18);txt('yo‘q qiling',x,B+84,18)
+ if(u?.base)management(u,x);else if(u&&!spectating)unitPanel(u,x);else{txt(spectating?'KUZATUVCHI':netPlay?'JAMOA '+(teams[0].side+1):'VAZIFA',x,B+29,13,gold);txt('Dushman bazalarini',x,B+61,18);txt('yo‘q qiling',x,B+84,18)
  txt(three?'Q / E   Aylantirish    R / T   Egish':'← ↑ ↓ →   Kamera',x,B+122,14,grey);txt('O‘ng tugma   Harakat / hujum',x,B+146,14,grey)}
  if(mode||until>time){rect(W/2-222,B-54,444,38,'#0d191ef5','#a38455');txt(until>time?msg:mode===-4?(origin?'Ikkinchi nuqtani tanlang':'Birinchi nuqtani tanlang'):mode===-3?'Hujum yo‘nalishini tanlang':mode===-1?"Qo‘riqlanadigan hududni tanlang":mode===-2?"Yig‘ilish nuqtasini tanlang":(mode===7||mode===8)?'Nishonni tanlang  •  Esc bekor qiladi':'Qurilish joyini tanlang  •  Esc bekor qiladi',W/2,B-34,16,gold,'center')}
  if(!end&&!pause)battlefieldUI()
@@ -941,7 +1048,7 @@ canvas.onpointerdown=e=>{
  if(mode===-4&&!origin){origin=p;return}
  let target=pick(p,1)||pick(p,0)
  let kind=mode===-1?'guard':mode===-2?'rally':mode===-3?'sweep':mode===-4?'patrol':mode===7||mode===8?'strike':mode?'build':u?.base&&menuFor(u).length?'rally':'move'
- issue(kind,{p,t:mode,formation,origin,target:target?.id,shift:e.shiftKey})
+ issue(kind,{p,t:mode,formation,origin,target:target?.id,shift:e.shiftKey,...(kind==='build'&&u?{ids:[u.id]}:{})})
  marker={...p,t:time+.6};mode=0;origin=null;return
  }
  if(mode===-3||mode===-4){
@@ -1011,6 +1118,7 @@ onkeydown=e=>{
  if(arsenalWindow)return
  if(replay){if(e.code==='Escape')el('closeReplay').click();return}
  if(netDialog.open||exitDialog.open||ops.open||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return
+ if(e.target.isContentEditable||e.target instanceof HTMLTextAreaElement)return
  if(activeTool&&e.code==='Escape'){activeTool=null;return}
  if(!end&&!pause&&!pending&&e.code==='KeyG'){dashboard();return}
  if(netPlay&&!spectating&&!end&&e.code==='Enter'){toggleChat();return}
@@ -1024,6 +1132,18 @@ onkeydown=e=>{
  drag=null;return
  }
  if(pause)return
+ if(!spectating&&!e.altKey&&!e.shiftKey){
+  if((e.metaKey||e.ctrlKey)&&(e.code==='KeyA'||e.key.toLowerCase()==='a')){
+   e.preventDefault();keys.KeyA=false
+   if(!e.repeat)selectMatching()
+   return
+  }
+  if(!e.metaKey&&!e.ctrlKey&&(e.code==='KeyB'||e.code==='KeyI')){
+   e.preventDefault()
+   if(!e.repeat)findBuilder(e.code==='KeyI')
+   return
+  }
+ }
  if(/^[1-9]$/.test(e.key)){
  e.preventDefault()
  if(e.ctrlKey||e.metaKey){groups[e.key]=sel.map(u=>u.id);notify('Guruh saqlandi  '+e.key)}
@@ -1604,6 +1724,11 @@ function commands(u){
  label(x,y+42,168,36,'F  •  Hujum',()=>{mode=-3;until=0},mode===-3)
  label(x+177,y+42,175,36,'P  •  Patrul',()=>{mode=-4;origin=null;until=0},mode===-4)
  }
+ if(fixed(u)&&sel.length>1&&sel.every(v=>v.t===u.t)){
+  const remaining=sel.reduce((n,v)=>n+(v.fuel??payload(v)),0)
+  txt((u.t===12?'Jami raketalar  ':'Jami bombalar  ')+remaining+' / '+payload(u)*sel.length,x,y+105,15,grey)
+  return
+ }
  if(!carrier(u))txt(({33:'Bomba  '+u.fuel+' / 1',34:'Bomba  '+u.fuel+' / 1',5:'Faqat yer',12:'Raketalar  '+(u.fuel??4)+' / 4',24:'Faqat havo',25:'Uzoq masofali zarba',26:'Faqat piyodalar',29:'Razvedka  •  690',30:'Dushman binosiga o‘ng tugmani bosing',31:'Texnikani avtomatik ta’mirlaydi'})[u.t]||'Shift  •  Buyruqlar ketma-ketligi',x,y+105,15,grey)
 }
 function saveBattle(){
@@ -1647,7 +1772,7 @@ function overlay(){
  return
  }
  if(menu==='help'){
- ;['Q/E aylantiradi, R/T egadi. Sichqoncha o‘rta tugmasini torting.','Quruvchi bilan shikastlangan binoga o‘ng tugmani bosing.','Mexanik texnikani, Repair Center yaqin birliklarni tuzatadi.','Piyodani transport yoki bunkerga o‘ng tugma bilan kiriting.','Muhandis bosh binodan boshqa dushman binosini egallaydi.','F — yurib hujum qilish. P — ikki nuqtani tanlab patrul qilish.','Shift + o‘ng tugma — navbat. Ctrl + 1–9 — guruhni saqlash.','Bino tanlab o‘ng tugma bilan yig‘ilish joyini belgilang.','Maxsus zarba uchun nishon ko‘rinib turishi kerak.','Kam quvvat ishlab chiqarishni sekinlashtiradi, radar, bank,','ta’mirlash va raketa minorasini o‘chiradi.'].forEach((s,i)=>txt(s,x,y+72+i*32,15,white))
+ ;['Q/E aylantiradi, R/T egadi. Sichqoncha o‘rta tugmasini torting.','Quruvchi bilan shikastlangan binoga o‘ng tugmani bosing.','Mexanik texnikani, Repair Center yaqin birliklarni tuzatadi.','Piyodani transport yoki bunkerga o‘ng tugma bilan kiriting.','Muhandis bosh binodan boshqa dushman binosini egallaydi.','F — yurib hujum qilish. P — ikki nuqtani tanlab patrul qilish.','Shift + o‘ng tugma — navbat. Ctrl + 1–9 — guruhni saqlash.','Bino tanlab o‘ng tugma bilan yig‘ilish joyini belgilang.','Maxsus zarba uchun nishon ko‘rinib turishi kerak.','B — keyingi dozer. I — bo‘sh dozer. Oltin romb — dozer.', 'Cmd+A yoki Ctrl+A — shu turdagi barcha birliklarni tanlash.', 'Kam quvvatda ishlab chiqarish sekinlashadi. Radar o‘chadi.'].forEach((s,i)=>txt(s,x,y+72+i*32,15,white))
  label(x,y+445,568,45,'Jangga qaytish',()=>{menu='';pause=false})
  }else{
  txt(maps[config[2]]+'   /   '+levels[config[0]]+'   /   '+clock(time),a,y+78,17,grey,'center')
@@ -2774,7 +2899,8 @@ function battlefieldUI(){
  let lineText=Math.round(fps)+' FPS'+(netPlay?'   '+latency+' ms':'')
  rect(16,114,171,25,'#0c181ec9');txt(lineText,101,127,13,latency>200?'#ff9475':mint,'center')
  if(!spectating){
- let y=148
+ builderBar(148)
+ let y=242
  if(seen.some(scanning)){
   rect(16,y,171,28,'#102f30ed',mint);txt('◉   XARITA OCHIQ',101,y+14,13,mint,'center');y+=32
  }
@@ -2870,6 +2996,14 @@ function nuclearOverlay(e){
 function overlays(){
  c.save();c.beginPath();c.rect(0,56,W,V);c.clip()
  if(!spectating&&!replay){
+ if(time<focusUntil){
+  const unit=units.find(v=>v.id===focusId&&!v.f)
+  if(unit){
+   const p=screenPoint(unit,roof(unit)+21),y=p.y-12+4*sin(time*9)
+   poly('#111a20',p.x-13,y-11,p.x+13,y-11,p.x,y+5)
+   poly(gold,p.x-9,y-9,p.x+9,y-9,p.x,y+2)
+  }
+ }
  for(let u of units)if(u.f&&allies(0,u.f)&&(!u.t||combat(u))){
   let p=screenPoint(u,roof(u)+22)
   if(!u.t){rect(p.x-65,p.y-11,130,22,'#101a20dd');txt('◆ '+teams[u.f].name,p.x,p.y,13,colors[u.f],'center')}
@@ -2929,6 +3063,7 @@ function radioAck(){
  }
 }
 function clearHistory(){
+ lastBuilder=workerPage=focusId=focusUntil=0
  restoreSelection=false
  counted=false;alarms=-1;lastBroadcast=-1;tape=[];lastShot=-1;interval=.5;activeTool=signal=null
 }

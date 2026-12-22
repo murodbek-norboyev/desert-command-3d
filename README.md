@@ -6,6 +6,13 @@ Brauzerda ishlaydigan 3D strategiya o‘yini. Yakka jangni boshlash uchun `publi
 
 AI sonini belgilang. Xarita ostidan **Siz** yoki kerakli **AI** tugmasini tanlab, xaritadagi boshlang‘ich nuqtani bosing. Band nuqtani tanlasangiz, ikki o‘yinchi joy almashadi. Har bir xarita uchun joylashuv alohida saqlanadi. **Yakka jang** tugmasi bilan boshlang.
 
+## Dozerlarni topish va guruhga buyruq berish
+
+- **B** yoki chapdagi **DOZER** tugmasi quruvchilarni navbat bilan tanlaydi va kamerani ularga olib boradi. **I** faqat bo‘sh quruvchilarga o‘tadi. Oltin romblar minimapda o‘z dozerlaringizni ko‘rsatadi.
+- Dozer tanlanganda o‘ng pastki panel har bir quruvchining holati va jonini ko‘rsatadi. Kerakli dozerga o‘tish uchun uning raqamini bosing.
+- **⌘ A** (Mac) yoki **Ctrl+A** tanlangan birlik bilan bir xil turdagi barcha o‘z birliklaringizni butun xaritadan tanlaydi. Aralash guruhda birinchi birlik turi olinadi. **Hammasini tanlash** tugmasi ham shu vazifani bajaradi. O‘ng tugma bilan guruhga buyruq bering.
+- **A** tugmasi yolg‘iz bosilganda kamerani chapga suradi.
+
 ## Multiplayer
 
 Server uchun Node.js 20 yoki undan yangi versiyasi va npm kerak. Loyiha papkasida quyidagilarni bajaring.

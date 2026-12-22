@@ -320,3 +320,17 @@ test('Nuclear powers require rank, center, cooldown and vision and share the str
   assert.ok(m.snapshot(0).events.some(v=>v.type==='cloud'))
  }
 })
+
+test('Only the owner sees when a dozer is busy or available again',()=>{
+ const m=start([...pair,{slot:4,side:0}])
+ const worker=seat=>m.snapshot(seat).units.find(v=>v.f===0&&v.t===1)
+ const ids=[worker(0).id]
+ assert.equal(worker(0).duty,'Bo‘sh')
+ m.action(0,{kind:'move',ids,p:{x:332,y:900}})
+ assert.equal(worker(0).duty,'Yo‘lda')
+ m.action(0,{kind:'build',ids,p:{x:332,y:900},t:2})
+ assert.equal(worker(0).duty,'Qurmoqda')
+ assert.equal(worker(2).duty,undefined)
+ step(m,520)
+ assert.equal(worker(0).duty,'Bo‘sh')
+})
