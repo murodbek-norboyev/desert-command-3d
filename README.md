@@ -124,6 +124,8 @@ Dushmanga zarar yetkazish va nuqtalarni egallash XP beradi. 0, 100, 260, 480 va 
 
 ## 3D arsenal
 
+Arsenalda bo‘yoq, metall, rezina, oyna va mato sirtlari dastur yordamida chiziladi. Chang va yeyilish izlari model bilan birga harakatlanadi. WebGL jangida shu modellarning yengillashtirilgan ko‘rinishi ishlatiladi. Tank minorasi korpusdan alohida aylanadi. Dozer kovshi, raketa qurilmasi va yuk mashinasi holati jangdagi vazifaga qarab o‘zgaradi. Bular qurol ko‘rsatkichlarini o‘zgartirmaydi.
+
 Bosh menyudagi **3D ARSENAL** tugmasi yettita bo‘limni ochadi. Yuqoridagi armiya nomini bosib tarkibni almashtiring. Har bir tarkibda 16 ta aviatsiya, 6 ta piyoda, 12 ta yer texnikasi, 5 ta mudofaa, 14 ta bino, 8 ta maxsus buyruq va 5 ta kema namoyishi bor.
 
 | Tomon | Arsenal variantlari |
