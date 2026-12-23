@@ -2653,6 +2653,19 @@ function storeSeat(data){
  try{if(data)sessionStorage.setItem(channelName,JSON.stringify(data));else sessionStorage.removeItem(channelName)}catch{}
 }
 function stored(){try{return JSON.parse(sessionStorage.getItem(channelName))}catch{return null}}
+const hostedMultiplayer=location.hostname==='desert-command-3d.netlify.app'
+const hostedEndpoint='wss://desert-command-3d.onrender.com/ws'
+let hostedServerReady
+function prepareHostedServer(url){
+ if(!hostedMultiplayer||url!==hostedEndpoint)return
+ hostedServerReady??=fetch('https://desert-command-3d.onrender.com/health',{signal:AbortSignal.timeout(90000),cache:'no-store'})
+  .then(async response=>{
+   if(!response.ok||(await response.text())!=='OK')throw Error()
+  })
+  .catch(()=>{throw Error('Multiplayer serveriga ulanib bo‘lmadi. Birozdan keyin qayta urinib ko‘ring.')})
+  .finally(()=>hostedServerReady=null)
+ return hostedServerReady
+}
 function serverURL(){
  const raw=el('endpoint').value.trim()
  if(!raw)throw Error('Multiplayer serveri manzilini kiriting')
@@ -2679,18 +2692,27 @@ function openNet(){
  el('netError').textContent='';el('resume').hidden=!stored()
  let saved=stored(),link=new URLSearchParams(location.search)
  if(!el('nick').value)el('nick').value=saved?.name||''
- if(!el('endpoint').value)el('endpoint').value=saved?.url||(location.protocol==='file:'?'ws://localhost:3000/ws':(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')
+ if(!el('endpoint').value)el('endpoint').value=(hostedMultiplayer?hostedEndpoint:saved?.url)||(location.protocol==='file:'?'ws://localhost:3000/ws':(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')
  if(link.has('room'))el('code').value=link.get('room').slice(0,6)
- if(location.hostname.endsWith('netlify.app')||location.protocol==='file:')netError('Onlayn o‘yin uchun Node server manzilini kiriting. Yakka jang serversiz ishlaydi.')
+ if(!hostedMultiplayer&&(location.hostname.endsWith('netlify.app')||location.protocol==='file:'))netError('Onlayn o‘yin uchun Node server manzilini kiriting. Yakka jang serversiz ishlaydi.')
  if(!netDialog.open)netDialog.showModal()
 }
-function openSocket(type){
+let openingSocket=false
+async function openSocket(type){
+ if(openingSocket)return
  const prev=stored()
  let code=el('code').value.toUpperCase().trim()
  if(['join','watch'].includes(type)&&!/^[A-Z0-9]{6}$/.test(code))return netError('6 belgili xona kodini kiriting')
  let url
  try{
   url=type==='resume'?prev.url:serverURL()
+  const preparing=prepareHostedServer(url)
+  if(preparing){
+   openingSocket=true
+   netError('Server ishga tushmoqda…')
+   try{await preparing}finally{openingSocket=false}
+   if(!netDialog.open&&!netPlay)return
+  }
   if(sock){let old=sock;sock=null;old.close()}
   sock=new WebSocket(url)
  }catch(e){netError(e.message);return}
@@ -3199,10 +3221,16 @@ function drawReplay(){
 el('seek').oninput=e=>{replay.index=+e.target.value;replay.moving=false;el('play').textContent='▶'}
 el('play').onclick=()=>{if(replay.index===tape.length-1)replay.index=0;replay.moving=!replay.moving;el('play').textContent=replay.moving?'Ⅱ':'▶'}
 el('closeReplay').onclick=()=>{replay=null;el('replayTools').hidden=true}
-function listRooms(){
+async function listRooms(){
  let w
- try{w=new WebSocket(serverURL())}catch{return netError('Server manzilini tekshiring')}
- let list=el('rooms');list.textContent='Qidirilmoqda…'
+ const list=el('rooms')
+ list.textContent='Qidirilmoqda…'
+ try{
+  const url=serverURL()
+  await prepareHostedServer(url)
+  if(!netDialog.open)return
+  w=new WebSocket(url)
+ }catch(e){list.textContent=e.message;return}
  w.onopen=()=>w.send(JSON.stringify({type:'list'}))
  w.onmessage=e=>{
   const result=JSON.parse(e.data);list.replaceChildren()

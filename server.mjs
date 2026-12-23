@@ -6,16 +6,24 @@ import {createBattle} from './engine.generated.mjs'
 
 const html=readFileSync(new URL('./public/index.html',import.meta.url))
 const rooms=new Map(),wss=new WebSocketServer({noServer:true,maxPayload:16384,perMessageDeflate:false})
+const allowedOrigins=process.env.CLIENT_ORIGIN?.split(',').map(origin=>origin.trim()).filter(Boolean)
 const app=createServer((req,res)=>{
  const path=req.url.split('?')[0]
- if(path==='/health')return res.end('OK')
+ if(path==='/health'){
+  const origin=req.headers.origin
+  if(origin&&allowedOrigins?.includes(origin)){
+   res.setHeader('Access-Control-Allow-Origin',origin)
+   res.setHeader('Vary','Origin')
+  }
+  res.setHeader('Cache-Control','no-store')
+  return res.end('OK')
+ }
  if(!['/','/index.html'].includes(path)){res.writeHead(404);return res.end()}
  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'})
  res.end(html)
 })
 app.on('upgrade',(req,socket,head)=>{
- const allowed=process.env.CLIENT_ORIGIN&&process.env.CLIENT_ORIGIN.split(',').map(it=>it.trim())
- if(req.url!=='/ws'||wss.clients.size>=160||allowed&&!allowed.includes(req.headers.origin)){
+ if(req.url!=='/ws'||wss.clients.size>=160||allowedOrigins?.length&&!allowedOrigins.includes(req.headers.origin)&&req.headers.origin!=='https://'+req.headers.host){
   socket.destroy();return
  }
  wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws))
